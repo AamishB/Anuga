@@ -1,0 +1,72 @@
+{
+  "name": "anuga",
+  "version": "1.0.0",
+  "description": "Smart Financial Assistant for Artisans - A comprehensive React Native app with voice AI, business intelligence, and digital marketing tools",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "start:clear": "expo start --clear",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "build": "expo build",
+    "build:android": "expo build:android",
+    "build:ios": "expo build:ios",
+    "publish": "expo publish",
+    "eject": "expo eject",
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "firebase",
+    "voice-assistant",
+    "business-intelligence",
+    "financial-assistant",
+    "hindi",
+    "artisans",
+    "small-business",
+    "hackathon"
+  ],
+  "author": "Your Name <your.email@example.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yourusername/anuga.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/anuga/issues"
+  },
+  "homepage": "https://github.com/yourusername/anuga#readme",
+  "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-google-signin/google-signin": "^16.0.0",
+    "@react-native-voice/voice": "^3.2.4",
+    "@react-navigation/bottom-tabs": "^7.4.7",
+    "@react-navigation/native": "^7.1.17",
+    "axios": "^1.12.2",
+    "dotenv": "^17.2.2",
+    "expo": "~54.0.7",
+    "expo-auth-session": "~7.0.8",
+    "expo-crypto": "~15.0.7",
+    "expo-speech": "~14.0.7",
+    "expo-status-bar": "~3.0.8",
+    "expo-web-browser": "~15.0.7",
+    "firebase": "^12.2.1",
+    "react": "19.1.0",
+    "react-native": "0.81.4",
+    "react-native-chart-kit": "^6.12.0",
+    "react-native-paper": "^5.14.5",
+    "react-native-safe-area-context": "^5.6.1",
+    "react-native-screens": "^4.16.0",
+    "react-native-svg": "^15.12.1",
+    "react-native-vector-icons": "^10.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.1.0",
+    "typescript": "~5.9.2"
+  },
+  "private": true
+}
