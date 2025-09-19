@@ -1,22 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, Alert, Animated, Vibration } from 'react-native';
+import { View, StyleSheet, ScrollView, Alert, Animated, Vibration, Dimensions, TouchableOpacity, Modal } from 'react-native';
 import { 
-  Card, 
-  Title, 
-  Paragraph, 
-  Button, 
   Text,
   ActivityIndicator,
   Surface,
   IconButton,
-  FAB,
   Snackbar
 } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
 import * as Speech from 'expo-speech';
+import * as Haptics from 'expo-haptics';
 import { useFirebase } from '../contexts/FirebaseContext';
 import dialogflowService from '../services/dialogflow';
 import voiceExpenseParser from '../services/voiceExpenseParser';
 import { addExpense } from '../services/firebase';
+import ConversationView from '../components/ConversationView';
+
+const { width, height } = Dimensions.get('window');
 
 // Voice recognition simulation for Expo compatibility
 interface VoiceAssistantState {
@@ -36,7 +37,7 @@ interface ConversationMessage {
 }
 
 const VoiceAssistantScreen: React.FC = () => {
-  const { user } = useFirebase();
+  const { user, signInAnonymously } = useFirebase();
   
   // Voice assistant state
   const [state, setState] = useState<VoiceAssistantState>({
@@ -51,124 +52,135 @@ const VoiceAssistantScreen: React.FC = () => {
   const [conversation, setConversation] = useState<ConversationMessage[]>([]);
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [conversationModalVisible, setConversationModalVisible] = useState(false);
   
-  // Animation refs for voice assistant UI
+  // Enhanced animation refs
   const pulseAnimation = useRef(new Animated.Value(1)).current;
   const waveAnimation = useRef(new Animated.Value(0)).current;
+  const scaleAnimation = useRef(new Animated.Value(0.8)).current;
+  const fadeAnimation = useRef(new Animated.Value(0)).current;
+  const slideAnimation = useRef(new Animated.Value(height)).current;
+  const scrollViewRef = useRef<ScrollView>(null);
   
   useEffect(() => {
+    // Initial entrance animation
+    Animated.parallel([
+      Animated.timing(scaleAnimation, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fadeAnimation, {
+        toValue: 1,
+        duration: 1000,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnimation, {
+        toValue: 0,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    
     // Add welcome message
-    addMessage('assistant', 'नमस्ते! मैं आपका वॉयस असिस्टेंट हूँ। मैं आपकी वित्तीय सहायता कर सकता हूँ। बोलने के लिए माइक बटन दबाएं।', true);
-  }, []);
+    setTimeout(() => {
+      addMessage('assistant', 'नमस्ते! मैं आपका AI असिस्टेंट हूँ। कैसे मदद कर सकता हूँ?', true);
+    }, 1200);
+    
+    // Auto sign-in anonymously if no user is authenticated
+    if (!user) {
+      setTimeout(async () => {
+        try {
+          await signInAnonymously();
+          console.log('Signed in anonymously for demo');
+        } catch (error) {
+          console.error('Auto sign-in failed:', error);
+        }
+      }, 2000);
+    }
+  }, [user]);
 
-  // Animation effects
+  // Enhanced animation effects
   useEffect(() => {
     if (state.isListening) {
-      // Pulse animation when listening
-      Animated.loop(
+      // Pulse and wave animations for listening
+      const pulseSequence = Animated.loop(
         Animated.sequence([
           Animated.timing(pulseAnimation, {
-            toValue: 1.3,
-            duration: 1000,
+            toValue: 1.4,
+            duration: 800,
             useNativeDriver: true,
           }),
           Animated.timing(pulseAnimation, {
             toValue: 1,
-            duration: 1000,
+            duration: 800,
             useNativeDriver: true,
           }),
         ])
-      ).start();
-      
-      // Wave animation
-      Animated.loop(
+      );
+      pulseSequence.start();
+      const waveSequence = Animated.loop(
         Animated.timing(waveAnimation, {
           toValue: 1,
-          duration: 2000,
+          duration: 1500,
           useNativeDriver: true,
         })
-      ).start();
-    } else {
-      pulseAnimation.setValue(1);
-      waveAnimation.setValue(0);
+      );
+      waveSequence.start();
+      return () => {
+        pulseSequence.stop();
+        waveSequence.stop();
+      };
     }
   }, [state.isListening]);
 
-  const addMessage = (type: 'user' | 'assistant', text: string, isHindi: boolean = false) => {
-    const newMessage: ConversationMessage = {
-      id: Date.now().toString(),
-      type,
-      text,
-      timestamp: new Date(),
-      isHindi
-    };
-    setConversation(prev => [...prev, newMessage]);
-  };
-
+  // Helper to show snackbar
   const showSnackbar = (message: string) => {
     setSnackbarMessage(message);
     setSnackbarVisible(true);
   };
 
-  // Voice Assistant Core Functions
-  const startListening = () => {
-    // Vibration feedback
-    Vibration.vibrate(50);
-    
-    setState(prev => ({ ...prev, isListening: true, currentText: '', isActive: true }));
-    
-    // Simulate voice recognition start
-    showSnackbar('बोलना शुरू करें... (Voice recognition सिमुलेशन)');
-    
-    // Auto-stop after 5 seconds for demo
-    setTimeout(() => {
-      if (state.isListening) {
-        stopListening();
-      }
-    }, 5000);
+  // Add message to conversation
+  const addMessage = (type: 'user' | 'assistant', text: string, isHindi?: boolean) => {
+    setConversation(prev => [
+      ...prev,
+      {
+        id: `${Date.now()}-${Math.random()}`,
+        type,
+        text,
+        timestamp: new Date(),
+        isHindi,
+      },
+    ]);
   };
 
+  // Start listening (simulated)
+  const startListening = () => {
+    setState(prev => ({ ...prev, isListening: true, isActive: true, currentText: '', isProcessing: false }));
+    showSnackbar('🎤 बोलना शुरू करें...');
+    Vibration.vibrate(50);
+    // Simulate voice input after delay
+    setTimeout(() => {
+      const simulatedText = 'आज 100 रुपए खाना खर्च किया';
+      setState(prev => ({ ...prev, isListening: false, currentText: simulatedText, isProcessing: true }));
+      processVoiceCommand(simulatedText);
+    }, 2000);
+  };
+
+  // Stop listening
   const stopListening = () => {
     setState(prev => ({ ...prev, isListening: false }));
-    
-    // Simulate getting voice input - in real app this would come from voice recognition
-    showVoiceInputOptions();
+    showSnackbar('🎤 सुनना बंद किया');
   };
 
-  const showVoiceInputOptions = () => {
-    const voiceCommands = [
-      'नमस्ते! आप कैसे हैं?',
-      'आज 500 रुपए कपड़े के लिए खर्च किया',
-      'मेरे इस महीने के खर्च बताओ',
-      'व्यापार की सलाह दो',
-      'हेल्प - मैं क्या कर सकता हूँ?'
-    ];
-    
-    Alert.alert(
-      '🎤 आपने क्या कहा?',
-      'Voice recognition के लिए कोई एक कमांड चुनें:',
-      [
-        ...voiceCommands.map(command => ({
-          text: command,
-          onPress: () => processVoiceCommand(command)
-        })),
-        { text: 'रद्द करें', style: 'cancel' }
-      ]
-    );
-  };
-
+  // Process voice command
   const processVoiceCommand = async (voiceText: string) => {
-    setState(prev => ({ ...prev, isProcessing: true, currentText: voiceText }));
-    
-    // Add user message
     addMessage('user', voiceText);
-    
+    setState(prev => ({ ...prev, isProcessing: true }));
     try {
-      // Check if it's an expense entry
       if (voiceText.includes('रुपए') || voiceText.includes('खर्च') || voiceText.includes('rupees')) {
         await handleExpenseEntry(voiceText);
       } else {
-        // Regular assistant response
         await handleGeneralQuery(voiceText);
       }
     } catch (error) {
@@ -187,28 +199,35 @@ const VoiceAssistantScreen: React.FC = () => {
       const parsedExpense = voiceExpenseParser.parseExpense(voiceText);
       const validation = voiceExpenseParser.validateExpense(parsedExpense);
       
-      if (validation.isValid && user?.uid) {
-        // Save expense to Firestore
-        await addExpense({
-          userId: user.uid,
-          title: `${parsedExpense.category} Expense`,
-          amount: parsedExpense.amount,
-          category: parsedExpense.category,
-          description: parsedExpense.description,
-          date: new Date()
-        });
-        
-        const successResponse = `समझ गया! मैंने ₹${parsedExpense.amount} का ${parsedExpense.category} खर्च सेव कर दिया है। विवरण: ${parsedExpense.description}`;
-        addMessage('assistant', successResponse, true);
-        speakResponse(successResponse, true);
-        
+      if (validation.isValid) {
+        if (user?.uid) {
+          // Save expense to Firestore for authenticated users
+          await addExpense({
+            userId: user.uid,
+            title: `${parsedExpense.category} Expense`,
+            amount: parsedExpense.amount,
+            category: parsedExpense.category,
+            description: parsedExpense.description,
+            date: new Date()
+          });
+          
+          const successResponse = `✅ समझ गया! मैंने ₹${parsedExpense.amount} का ${parsedExpense.category} खर्च सेव कर दिया है।`;
+          addMessage('assistant', successResponse, true);
+          speakResponse(successResponse, true);
+        } else {
+          // For demo purposes without authentication
+          const successResponse = `✅ समझ गया! ₹${parsedExpense.amount} का ${parsedExpense.category} खर्च। (डेमो मोड - डेटा सेव नहीं हुआ)`;
+          addMessage('assistant', successResponse, true);
+          speakResponse(successResponse, true);
+        }
       } else {
-        const errorResponse = 'खर्च की जानकारी समझने में समस्या हुई। कृपया राशि और कैटेगरी स्पष्ट रूप से बताएं।';
+        const errorResponse = '❌ खर्च की जानकारी समझने में समस्या हुई। कृपया राशि और कैटेगरी स्पष्ट रूप से बताएं।';
         addMessage('assistant', errorResponse, true);
         speakResponse(errorResponse, true);
       }
     } catch (error) {
-      const errorResponse = 'खर्च सेव करने में समस्या हुई। कृपया पुनः प्रयास करें।';
+      console.error('Expense entry error:', error);
+      const errorResponse = '⚠️ खर्च सेव करने में समस्या हुई। कृपया पुनः प्रयास करें।';
       addMessage('assistant', errorResponse, true);
       speakResponse(errorResponse, true);
     }
@@ -224,7 +243,7 @@ const VoiceAssistantScreen: React.FC = () => {
       speakResponse(responseText, true);
       
     } catch (error) {
-      const fallbackResponse = 'मैं आपकी सहायता करने की कोशिश कर रहा हूँ। कृपया अपना सवाल दोबारा पूछें।';
+      const fallbackResponse = '🤔 मैं आपकी सहायता करने की कोशिश कर रहा हूँ। कृपया अपना सवाल दोबारा पूछें।';
       addMessage('assistant', fallbackResponse, true);
       speakResponse(fallbackResponse, true);
     }
@@ -252,170 +271,206 @@ const VoiceAssistantScreen: React.FC = () => {
     setState(prev => ({ ...prev, isSpeaking: false }));
   };
 
-  const clearConversation = () => {
+  const clearConversation = async () => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setConversation([]);
-    addMessage('assistant', 'नमस्ते! मैं आपका वॉयस असिस्टेंट हूँ। मैं आपकी वित्तीय सहायता कर सकता हूँ। बोलने के लिए माइक बटन दबाएं।', true);
+    setTimeout(() => {
+      addMessage('assistant', 'नमस्ते! मैं आपका AI असिस्टेंट हूँ। कैसे मदद कर सकता हूँ?', true);
+    }, 300);
   };
 
-  const quickVoiceCommands = [
-    'नमस्ते',
-    'आज के खर्च',
-    'व्यापार की सलाह',
-    'हेल्प'
+  const quickActions = [
+    { icon: '💰', title: 'खर्च जोड़ें', command: 'आज 100 रुपए खाना खर्च किया', color: ['#4CAF50', '#45A049'] },
+    { icon: '📊', title: 'रिपोर्ट देखें', command: 'मेरे इस महीने के खर्च बताओ', color: ['#2196F3', '#1976D2'] },
+    { icon: '💡', title: 'सलाह लें', command: 'व्यापार की सलाह दो', color: ['#FF9800', '#F57C00'] },
+    { icon: '❓', title: 'हेल्प', command: 'मैं क्या कर सकता हूँ?', color: ['#9C27B0', '#7B1FA2'] },
   ];
 
+  const getStatusConfig = () => {
+    const authStatus = user ? '🔐' : '🔓';
+    if (state.isListening) {
+      return { 
+        text: `🎧 सुन रहा हूँ... ${authStatus}`, 
+        color: ['#4CAF50', '#45A049'], 
+        textColor: '#ffffff' 
+      };
+    } else if (state.isSpeaking) {
+      return { 
+        text: `🔊 बोल रहा हूँ... ${authStatus}`, 
+        color: ['#2196F3', '#1976D2'], 
+        textColor: '#ffffff' 
+      };
+    } else if (state.isProcessing) {
+      return { 
+        text: `🧠 सोच रहा हूँ... ${authStatus}`, 
+        color: ['#FF9800', '#F57C00'], 
+        textColor: '#ffffff' 
+      };
+    } else {
+      return { 
+        text: `💤 सुनने को तैयार ${authStatus}`, 
+        color: ['#f8f9fa', '#e9ecef'], 
+        textColor: '#666' 
+      };
+    }
+  };
+
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Voice Assistant Main Interface */}
-      <Card style={styles.assistantCard}>
-        <Card.Content>
-          <View style={styles.assistantHeader}>
-            <Title style={styles.assistantTitle}>🎤 आपका वॉयस असिस्टेंट</Title>
-            <Paragraph style={styles.assistantSubtitle}>
-              बोलकर अपनी वित्तीय जानकारी प्रबंधित करें
-            </Paragraph>
+    <View style={styles.container}>
+      {/* Background Gradient */}
+      <LinearGradient
+        colors={['#667eea', '#764ba2']}
+        style={styles.backgroundGradient}
+      />
+      <ScrollView
+        ref={scrollViewRef}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        bounces={true}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Animated.View style={[styles.contentContainer, {
+          opacity: fadeAnimation,
+          transform: [
+            { scale: scaleAnimation },
+            { translateY: slideAnimation }
+          ]
+        }]}
+        >
+          {/* Header Section */}
+          <View style={styles.header}>
+            <Text style={styles.title}>Anuga</Text>
+            <Text style={styles.subtitle}>आपका स्मार्ट सहायक</Text>
           </View>
-
-          {/* Voice Assistant Status */}
-          <View style={styles.statusContainer}>
-            <Surface style={[
-              styles.statusIndicator,
-              { backgroundColor: state.isListening ? '#e8f5e8' : state.isSpeaking ? '#e3f2fd' : '#f5f5f5' }
-            ]}>
-              <Text style={styles.statusText}>
-                {state.isListening ? '🎧 सुन रहा हूँ...' :
-                 state.isSpeaking ? '🔊 बोल रहा हूँ...' :
-                 state.isProcessing ? '🧠 सोच रहा हूँ...' :
-                 '💤 सुनने को तैयार'}
+          {/* Voice Status Display */}
+          <Animated.View style={styles.statusSection}>
+            <LinearGradient
+              colors={getStatusConfig().color as [string, string, ...string[]]}
+              style={styles.statusContainer}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <BlurView intensity={20} style={styles.statusBlur}>
+                <Text style={[styles.statusText, { color: getStatusConfig().textColor }]}>
+                  {getStatusConfig().text}
+                </Text>
+                {state.isProcessing && <ActivityIndicator size="small" color="#ffffff" style={styles.statusLoader} />}
+              </BlurView>
+            </LinearGradient>
+          </Animated.View>
+          {/* Current Text Display */}
+          {state.currentText && (
+            <Animated.View style={styles.currentTextContainer}>
+              <Text style={styles.currentTextLabel}>आपने कहा:</Text>
+              <Text style={styles.currentText}>
+                "{state.currentText}"
               </Text>
-            </Surface>
-
-            {state.currentText && (
-              <Surface style={styles.currentTextContainer}>
-                <Text style={styles.currentTextLabel}>आपने कहा:</Text>
-                <Text style={styles.currentText}>"{state.currentText}"</Text>
-              </Surface>
-            )}
-          </View>
-
-          {/* Main Voice Button */}
-          <View style={styles.voiceButtonContainer}>
-            <Animated.View style={[
-              styles.voiceButtonWrapper,
-              { 
-                transform: [{ scale: pulseAnimation }],
-                opacity: waveAnimation.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [1, 0.7]
-                })
-              }
-            ]}>
-              <FAB
-                icon={state.isListening ? "stop" : "microphone"}
-                size="large"
-                style={[
-                  styles.voiceButton,
-                  { 
-                    backgroundColor: state.isListening ? '#f44336' : '#2196f3',
-                  }
-                ]}
-                onPress={state.isListening ? stopListening : startListening}
-                disabled={state.isProcessing || state.isSpeaking}
-              />
             </Animated.View>
-            
-            {state.isSpeaking && (
-              <Button
-                mode="outlined"
-                onPress={stopSpeaking}
-                style={styles.stopButton}
-                icon="stop"
+          )}
+          {/* Main Voice Button */}
+          <View style={styles.voiceButtonSection}>
+            {/* Animated Ripple Rings */}
+            <Animated.View style={[styles.rippleRing, styles.rippleRing1, {
+              opacity: waveAnimation.interpolate({ inputRange: [0, 1], outputRange: [0.6, 0] }),
+              transform: [{ scale: waveAnimation.interpolate({ inputRange: [0, 1], outputRange: [1, 2.5] }) }]
+            }]} />
+            <Animated.View style={[styles.rippleRing, styles.rippleRing2, {
+              opacity: waveAnimation.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.4, 0] }),
+              transform: [{ scale: waveAnimation.interpolate({ inputRange: [0, 1], outputRange: [1, 2] }) }]
+            }]} />
+            {/* Main Voice Button */}
+            <TouchableOpacity
+              style={styles.voiceButtonContainer}
+              onPress={state.isListening ? stopListening : startListening}
+              disabled={state.isProcessing}
+              activeOpacity={0.8}
+            >
+              <Animated.View style={[styles.voiceButton, { transform: [{ scale: pulseAnimation }] }]}
               >
-                बोलना बंद करें
-              </Button>
+                <LinearGradient
+                  colors={state.isListening ? ['#ff4757', '#ff3838'] : ['#5352ed', '#3742fa']}
+                  style={styles.voiceButtonGradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                >
+                  <Text style={styles.voiceButtonIcon}>
+                    {state.isListening ? '⏹️' : '🎤'}
+                  </Text>
+                </LinearGradient>
+              </Animated.View>
+            </TouchableOpacity>
+            {/* Stop Speaking Button */}
+            {state.isSpeaking && (
+              <TouchableOpacity style={styles.stopButton} onPress={stopSpeaking}>
+                <Text style={styles.stopButtonText}>⏹️ रुकें</Text>
+              </TouchableOpacity>
             )}
           </View>
-
-          {/* Quick Voice Commands */}
-          <View style={styles.quickCommandsContainer}>
-            <Text style={styles.quickCommandsTitle}>त्वरित कमांड्स:</Text>
-            <View style={styles.quickCommandsGrid}>
-              {quickVoiceCommands.map((command, index) => (
-                <Button
+          {/* Quick Actions */}
+          <View style={styles.quickActionsContainer}>
+            <Text style={styles.quickActionsTitle}>त्वरित कार्य</Text>
+            <View style={styles.quickActionsGrid}>
+              {quickActions.map((action, index) => (
+                <TouchableOpacity
                   key={index}
-                  mode="outlined"
-                  onPress={() => processVoiceCommand(command)}
-                  style={styles.quickCommandButton}
-                  compact
+                  style={styles.quickActionButton}
+                  onPress={() => processVoiceCommand(action.command)}
                   disabled={state.isListening || state.isProcessing || state.isSpeaking}
+                  activeOpacity={0.8}
                 >
-                  {command}
-                </Button>
+                  <LinearGradient
+                    colors={action.color as [string, string, ...string[]]}
+                    style={styles.quickActionGradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                  >
+                    <Text style={styles.quickActionIcon}>{action.icon}</Text>
+                    <Text style={styles.quickActionTitle}>{action.title}</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
               ))}
             </View>
           </View>
-
-          {/* Clear Conversation */}
-          <Button
-            mode="text"
-            onPress={clearConversation}
-            style={styles.clearButton}
-            icon="delete"
-          >
-            बातचीत साफ करें
-          </Button>
-        </Card.Content>
-      </Card>
-
-      {/* Conversation History */}
-      <Card style={styles.conversationCard}>
-        <Card.Content>
-          <Title>बातचीत का इतिहास</Title>
-          
-          <View style={styles.conversationContainer}>
-            {conversation.map((message) => (
-              <View 
-                key={message.id} 
-                style={[
-                  styles.messageContainer,
-                  message.type === 'user' ? styles.userMessage : styles.assistantMessage
-                ]}
-              >
-                <View style={styles.messageHeader}>
-                  <Text style={styles.messageType}>
-                    {message.type === 'user' ? '👤 आप' : '🤖 असिस्टेंट'}
-                  </Text>
-                  <Text style={styles.messageTime}>
-                    {message.timestamp.toLocaleTimeString('hi-IN', { 
-                      hour: '2-digit', 
-                      minute: '2-digit' 
-                    })}
-                  </Text>
-                </View>
-                <Text style={styles.messageText}>{message.text}</Text>
-                
-                {message.type === 'assistant' && (
-                  <IconButton
-                    icon="volume-high"
-                    size={16}
-                    onPress={() => speakResponse(message.text, message.isHindi)}
-                    disabled={state.isSpeaking}
-                    style={styles.speakButton}
-                  />
-                )}
-              </View>
-            ))}
-            
-            {state.isProcessing && (
-              <View style={styles.processingIndicator}>
-                <ActivityIndicator size="small" />
-                <Text style={styles.processingText}>असिस्टेंट सोच रहा है...</Text>
-              </View>
-            )}
-          </View>
-        </Card.Content>
-      </Card>
-
+          {/* Extra spacing for better scrolling */}
+          <View style={styles.bottomSpacing} />
+        </Animated.View>
+      </ScrollView>
+      {/* Floating Conversation Button (outside ScrollView) */}
+      <TouchableOpacity
+        style={styles.conversationButton}
+        onPress={() => setConversationModalVisible(true)}
+        activeOpacity={0.8}
+      >
+        <LinearGradient
+          colors={['#667eea', '#764ba2']}
+          style={styles.conversationButtonGradient}
+        >
+          <Text style={styles.conversationButtonText}>💬</Text>
+          {conversation.length > 1 && (
+            <View style={styles.conversationBadge}>
+              <Text style={styles.conversationBadgeText}>{conversation.length - 1}</Text>
+            </View>
+          )}
+        </LinearGradient>
+      </TouchableOpacity>
+      {/* Modal overlays everything */}
+      <Modal
+        visible={conversationModalVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setConversationModalVisible(false)}
+      >
+        <ConversationView
+          conversation={conversation}
+          isProcessing={state.isProcessing}
+          isSpeaking={state.isSpeaking}
+          onSpeakMessage={speakResponse}
+          onClear={() => {
+            clearConversation();
+          }}
+          onClose={() => setConversationModalVisible(false)}
+        />
+      </Modal>
       <Snackbar
         visible={snackbarVisible}
         onDismiss={() => setSnackbarVisible(false)}
@@ -424,172 +479,259 @@ const VoiceAssistantScreen: React.FC = () => {
       >
         {snackbarMessage}
       </Snackbar>
-    </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f0f4f8',
   },
-  assistantCard: {
-    elevation: 8,
-    margin: 16,
-    marginBottom: 8,
-    borderRadius: 16,
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 20,
   },
-  assistantHeader: {
+  backgroundGradient: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  contentContainer: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 30,
+    minHeight: height,
+  },
+  header: {
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 40,
   },
-  assistantTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1565c0',
+  title: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: 'rgba(255, 255, 255, 0.95)',
     textAlign: 'center',
+    letterSpacing: -0.5,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
   },
-  assistantSubtitle: {
-    fontSize: 14,
-    color: '#666',
+  subtitle: {
+    fontSize: 16,
+    color: 'rgba(255, 255, 255, 0.8)',
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: 8,
+    fontWeight: '500',
+    textShadowColor: 'rgba(0, 0, 0, 0.2)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+  statusSection: {
+    alignItems: 'center',
+    marginBottom: 30,
   },
   statusContainer: {
-    alignItems: 'center',
-    marginVertical: 16,
-  },
-  statusIndicator: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
     borderRadius: 25,
-    elevation: 2,
-    marginBottom: 12,
+    overflow: 'hidden',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  statusBlur: {
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusText: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 18,
+    fontWeight: '600',
     textAlign: 'center',
   },
+  statusLoader: {
+    marginLeft: 12,
+  },
   currentTextContainer: {
-    backgroundColor: '#f8f9fa',
-    padding: 12,
-    borderRadius: 12,
-    elevation: 1,
-    maxWidth: '90%',
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderRadius: 20,
+    marginTop: 20,
+    marginHorizontal: 10,
   },
   currentTextLabel: {
-    fontSize: 12,
-    color: '#666',
-    marginBottom: 4,
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginBottom: 8,
+    fontWeight: '500',
   },
   currentText: {
-    fontSize: 14,
+    fontSize: 16,
+    color: 'rgba(255, 255, 255, 0.95)',
     fontStyle: 'italic',
-    color: '#333',
+    fontWeight: '500',
+  },
+  voiceButtonSection: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 40,
+    position: 'relative',
+  },
+  rippleRing: {
+    position: 'absolute',
+    borderWidth: 2,
+    borderRadius: 100,
+  },
+  rippleRing1: {
+    width: 140,
+    height: 140,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  rippleRing2: {
+    width: 180,
+    height: 180,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
   },
   voiceButtonContainer: {
     alignItems: 'center',
-    marginVertical: 24,
-  },
-  voiceButtonWrapper: {
-    marginBottom: 12,
+    justifyContent: 'center',
   },
   voiceButton: {
-    width: 80,
-    height: 80,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    elevation: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+  },
+  voiceButtonGradient: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  voiceButtonIcon: {
+    fontSize: 40,
   },
   stopButton: {
-    marginTop: 8,
+    marginTop: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 25,
   },
-  quickCommandsContainer: {
-    marginVertical: 16,
-  },
-  quickCommandsTitle: {
+  stopButtonText: {
+    color: 'rgba(255, 255, 255, 0.9)',
     fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 12,
-    textAlign: 'center',
+    fontWeight: '600',
   },
-  quickCommandsGrid: {
+  quickActionsContainer: {
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  quickActionsTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: 'rgba(255, 255, 255, 0.9)',
+    textAlign: 'center',
+    marginBottom: 20,
+    textShadowColor: 'rgba(0, 0, 0, 0.2)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+  quickActionsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  quickCommandButton: {
-    marginHorizontal: 4,
-    marginVertical: 4,
-  },
-  clearButton: {
-    marginTop: 16,
-    alignSelf: 'center',
-  },
-  conversationCard: {
-    margin: 16,
-    marginTop: 8,
-    marginBottom: 20,
-    elevation: 4,
-    borderRadius: 12,
-  },
-  conversationContainer: {
-    marginTop: 12,
-    paddingBottom: 8,
-  },
-  messageContainer: {
-    backgroundColor: '#f8f9fa',
-    padding: 12,
-    marginVertical: 6,
-    borderRadius: 16,
-    elevation: 1,
-  },
-  userMessage: {
-    backgroundColor: '#e3f2fd',
-    marginLeft: 20,
-    borderBottomLeftRadius: 4,
-  },
-  assistantMessage: {
-    backgroundColor: '#f1f8e9',
-    marginRight: 20,
-    borderBottomRightRadius: 4,
-  },
-  messageHeader: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
+    gap: 12,
   },
-  messageType: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#666',
+  quickActionButton: {
+    width: (width - 52) / 2, // Account for padding and gap
+    borderRadius: 16,
+    overflow: 'hidden',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
   },
-  messageTime: {
-    fontSize: 10,
-    color: '#999',
-  },
-  messageText: {
-    fontSize: 14,
-    color: '#333',
-    lineHeight: 20,
-  },
-  speakButton: {
-    alignSelf: 'flex-end',
-    margin: 0,
-  },
-  processingIndicator: {
-    flexDirection: 'row',
+  quickActionGradient: {
+    paddingVertical: 20,
+    paddingHorizontal: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 16,
+    minHeight: 80,
   },
-  processingText: {
-    marginLeft: 8,
-    color: '#666',
-    fontStyle: 'italic',
+  quickActionIcon: {
+    fontSize: 28,
+    marginBottom: 8,
+  },
+  quickActionTitle: {
+    color: 'rgba(255, 255, 255, 0.95)',
+    fontSize: 14,
+    fontWeight: '600',
+    textAlign: 'center',
+    textShadowColor: 'rgba(0, 0, 0, 0.2)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+  conversationButton: {
+    position: 'absolute',
+    bottom: 30,
+    right: 20,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  conversationButtonGradient: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  conversationButtonText: {
+    fontSize: 24,
+  },
+  conversationBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    backgroundColor: '#ff4757',
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  conversationBadgeText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '700',
   },
   snackbar: {
-    backgroundColor: '#333',
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    marginBottom: 100,
+  },
+  bottomSpacing: {
+    height: 50,
   },
 });
 

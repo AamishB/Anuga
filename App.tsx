@@ -52,31 +52,24 @@ export default function App() {
                 },
                 tabBarActiveTintColor: theme.colors.primary,
                 tabBarInactiveTintColor: 'gray',
-                headerStyle: {
-                  backgroundColor: theme.colors.primaryContainer,
-                },
-                headerTintColor: theme.colors.onPrimaryContainer,
+                headerShown: false, // Remove all screen headers
               })}
             >
               <Tab.Screen 
                 name="Home" 
                 component={HomeScreen}
-                options={{ title: 'Home' }}
               />
               <Tab.Screen 
                 name="Assistant" 
                 component={VoiceAssistantScreen}
-                options={{ title: 'Voice Assistant' }}
               />
               <Tab.Screen 
                 name="BusinessGuru" 
                 component={BusinessGuruScreen}
-                options={{ title: 'Business Guru' }}
               />
               <Tab.Screen 
                 name="DigitalDukaan" 
                 component={DigitalDukaanScreen}
-                options={{ title: 'Digital Dukaan' }}
               />
             </Tab.Navigator>
           </NavigationContainer>
