@@ -33,6 +33,8 @@ const firestore = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.addScope('profile');
 googleProvider.addScope('email');
+googleProvider.addScope('profile');
+googleProvider.addScope('email');
 
 export { auth, firestore, googleProvider, firebaseConfig };
 export default app;

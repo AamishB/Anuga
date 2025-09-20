@@ -1,7 +1,14 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
 import { auth, firestore } from '../config/firebase';
-import { signInWithGoogle, signInAnonymously, signOut } from '../services/auth';
+import { 
+  signInWithEmail, 
+  signUpWithEmail, 
+  signOut, 
+  resetPassword,
+  SignInData,
+  SignUpData 
+} from '../services/auth';
 import { getUserProfile, createUserProfile } from '../services/firebase';
 import { UserProfile } from '../types/firebase';
 
@@ -10,9 +17,10 @@ interface FirebaseContextType {
   user: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
-  signInWithGoogle: () => Promise<void>;
-  signInAnonymously: () => Promise<void>;
+  signIn: (data: SignInData) => Promise<void>;
+  signUp: (data: SignUpData) => Promise<void>;
   signOut: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   updateUserProfile: (updates: Partial<UserProfile>) => Promise<void>;
   refreshUserProfile: () => Promise<void>;
   firestore: typeof firestore;
@@ -48,8 +56,9 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({ children }) 
               uid: user.uid,
               name: user.displayName || 'Anonymous User',
               email: user.email || '',
-              phone: user.phoneNumber || undefined,
-              photoURL: user.photoURL || undefined,
+              // Only include optional fields if they have values
+              ...(user.phoneNumber && { phone: user.phoneNumber }),
+              ...(user.photoURL && { photoURL: user.photoURL }),
             };
             await createUserProfile(newProfile);
             setUserProfile({ 
@@ -67,8 +76,9 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({ children }) 
               uid: user.uid,
               name: user.displayName || 'Anonymous User',
               email: user.email || '',
-              phone: user.phoneNumber || undefined,
-              photoURL: user.photoURL || undefined,
+              // Only include optional fields if they have values
+              ...(user.phoneNumber && { phone: user.phoneNumber }),
+              ...(user.photoURL && { photoURL: user.photoURL }),
               createdAt: new Date(),
               updatedAt: new Date(),
             };
@@ -85,26 +95,26 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({ children }) 
     return unsubscribe;
   }, []);
 
-  const handleSignInWithGoogle = async () => {
+  const handleSignIn = async (data: SignInData) => {
     try {
       setLoading(true);
-      await signInWithGoogle();
+      await signInWithEmail(data);
       // User state will be updated by the auth state listener
     } catch (error) {
-      console.error('Google sign in error:', error);
+      console.error('Sign in error:', error);
       throw error;
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSignInAnonymously = async () => {
+  const handleSignUp = async (data: SignUpData) => {
     try {
       setLoading(true);
-      await signInAnonymously();
+      await signUpWithEmail(data);
       // User state will be updated by the auth state listener
     } catch (error) {
-      console.error('Anonymous sign in error:', error);
+      console.error('Sign up error:', error);
       throw error;
     } finally {
       setLoading(false);
@@ -121,6 +131,15 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({ children }) 
       throw error;
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (email: string) => {
+    try {
+      await resetPassword(email);
+    } catch (error) {
+      console.error('Reset password error:', error);
+      throw error;
     }
   };
 
@@ -158,9 +177,10 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({ children }) 
     user,
     userProfile,
     loading,
-    signInWithGoogle: handleSignInWithGoogle,
-    signInAnonymously: handleSignInAnonymously,
+    signIn: handleSignIn,
+    signUp: handleSignUp,
     signOut: handleSignOut,
+    resetPassword: handleResetPassword,
     updateUserProfile: handleUpdateUserProfile,
     refreshUserProfile,
     firestore,

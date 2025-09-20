@@ -1,86 +1,119 @@
-import * as AuthSession from 'expo-auth-session';
-import * as WebBrowser from 'expo-web-browser';
 import { 
-  GoogleAuthProvider, 
-  signInWithCredential, 
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
   signOut as firebaseSignOut,
-  User 
+  User,
+  UserCredential,
+  sendEmailVerification,
+  sendPasswordResetEmail
 } from 'firebase/auth';
-import { auth, firebaseConfig } from '../config/firebase';
+import { auth } from '../config/firebase';
 import { createUserProfile } from './firebase';
 
-// Complete the auth session
-WebBrowser.maybeCompleteAuthSession();
-
-export interface GoogleSignInResult {
+export interface AuthResult {
   user: User;
   isNewUser: boolean;
 }
 
-// Google Sign-In configuration
-const getGoogleAuthConfig = () => {
-  return {
-    webClientId: firebaseConfig.webClientId,
-    androidClientId: 'your-android-client-id.googleusercontent.com',
-    iosClientId: 'your-ios-client-id.googleusercontent.com',
-  };
-};
+export interface SignUpData {
+  name: string;
+  email: string;
+  password: string;
+}
 
-// For development - simple anonymous sign in
-export const signInAnonymously = async (): Promise<GoogleSignInResult> => {
+export interface SignInData {
+  email: string;
+  password: string;
+}
+
+// Sign up with email and password
+export const signUpWithEmail = async (signUpData: SignUpData): Promise<AuthResult> => {
   try {
-    const { signInAnonymously } = await import('firebase/auth');
-    const userCredential = await signInAnonymously(auth);
+    const { name, email, password } = signUpData;
+    
+    // Create user with Firebase Auth
+    const userCredential: UserCredential = await createUserWithEmailAndPassword(auth, email, password);
     const user = userCredential.user;
     
-    // Create anonymous user profile
+    // Send email verification
+    await sendEmailVerification(user);
+    
+    // Create user profile in Firestore
     await createUserProfile({
       uid: user.uid,
-      name: 'Anonymous User',
-      email: '',
+      name: name,
+      email: email,
     });
 
     return { user, isNewUser: true };
-  } catch (error) {
-    console.error('Anonymous Sign-In Error:', error);
-    throw error;
+  } catch (error: any) {
+    console.error('Sign up error:', error);
+    
+    // Handle specific Firebase errors
+    switch (error.code) {
+      case 'auth/email-already-in-use':
+        throw new Error('This email address is already in use by another account.');
+      case 'auth/invalid-email':
+        throw new Error('Please enter a valid email address.');
+      case 'auth/weak-password':
+        throw new Error('Password should be at least 6 characters.');
+      case 'auth/operation-not-allowed':
+        throw new Error('Email/password accounts are not enabled. Please contact support.');
+      default:
+        throw new Error(error.message || 'An error occurred during sign up. Please try again.');
+    }
   }
 };
 
-// Google Sign-In using Expo AuthSession
-export const signInWithGoogle = async (): Promise<GoogleSignInResult> => {
+// Sign in with email and password
+export const signInWithEmail = async (signInData: SignInData): Promise<AuthResult> => {
   try {
-    const config = getGoogleAuthConfig();
-    const redirectUri = AuthSession.makeRedirectUri();
+    const { email, password } = signInData;
     
-    const discovery = AuthSession.useAutoDiscovery('https://accounts.google.com');
+    const userCredential: UserCredential = await signInWithEmailAndPassword(auth, email, password);
+    const user = userCredential.user;
     
-    // Create request
-    const request = new AuthSession.AuthRequest({
-      clientId: config.webClientId,
-      scopes: ['openid', 'profile', 'email'],
-      responseType: AuthSession.ResponseType.Code,
-      redirectUri,
-    });
-
-    // For development purposes, we'll use a simpler approach
-    // In production, you should implement the full OAuth flow
+    return { user, isNewUser: false };
+  } catch (error: any) {
+    console.error('Sign in error:', error);
     
-    console.warn(
-      'Google Sign-In requires additional setup. For now, using anonymous sign-in. ' +
-      'Please configure OAuth 2.0 credentials in Google Console and update the client IDs.'
-    );
-    
-    // Fallback to anonymous sign-in for development
-    return await signInAnonymously();
-    
-  } catch (error) {
-    console.error('Google Sign-In Error:', error);
-    // Fallback to anonymous sign-in
-    return await signInAnonymously();
+    // Handle specific Firebase errors
+    switch (error.code) {
+      case 'auth/user-not-found':
+        throw new Error('No account found with this email address.');
+      case 'auth/wrong-password':
+        throw new Error('Incorrect password. Please try again.');
+      case 'auth/invalid-email':
+        throw new Error('Please enter a valid email address.');
+      case 'auth/user-disabled':
+        throw new Error('This account has been disabled. Please contact support.');
+      case 'auth/too-many-requests':
+        throw new Error('Too many failed login attempts. Please try again later.');
+      default:
+        throw new Error(error.message || 'An error occurred during sign in. Please try again.');
+    }
   }
 };
 
+// Reset password
+export const resetPassword = async (email: string): Promise<void> => {
+  try {
+    await sendPasswordResetEmail(auth, email);
+  } catch (error: any) {
+    console.error('Password reset error:', error);
+    
+    switch (error.code) {
+      case 'auth/user-not-found':
+        throw new Error('No account found with this email address.');
+      case 'auth/invalid-email':
+        throw new Error('Please enter a valid email address.');
+      default:
+        throw new Error(error.message || 'An error occurred while sending password reset email.');
+    }
+  }
+};
+
+// Sign out
 export const signOut = async (): Promise<void> => {
   try {
     await firebaseSignOut(auth);
