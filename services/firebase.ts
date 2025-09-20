@@ -4,6 +4,7 @@ import {
   addDoc,
   getDocs,
   getDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   query,
@@ -32,21 +33,20 @@ export const createUserProfile = async (userProfile: Omit<UserProfile, 'createdA
     const userRef = doc(firestore, COLLECTIONS.USERS, userProfile.uid);
     const now = new Date();
     
-    await updateDoc(userRef, {
-      ...userProfile,
-      createdAt: Timestamp.fromDate(now),
-      updatedAt: Timestamp.fromDate(now),
-    });
-  } catch (error) {
-    // If document doesn't exist, create it
-    const userRef = doc(firestore, COLLECTIONS.USERS, userProfile.uid);
-    const now = new Date();
+    // Filter out undefined values to prevent Firestore errors
+    const cleanedProfile = Object.fromEntries(
+      Object.entries(userProfile).filter(([_, value]) => value !== undefined)
+    );
     
-    await updateDoc(userRef, {
-      ...userProfile,
+    // Use setDoc to create the document (works for both new and existing documents)
+    await setDoc(userRef, {
+      ...cleanedProfile,
       createdAt: Timestamp.fromDate(now),
       updatedAt: Timestamp.fromDate(now),
-    });
+    }, { merge: true });
+  } catch (error) {
+    console.error('Error creating user profile:', error);
+    throw error;
   }
 };
 
@@ -80,8 +80,14 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
 export const updateUserProfile = async (uid: string, updates: Partial<Omit<UserProfile, 'uid' | 'createdAt' | 'updatedAt'>>): Promise<void> => {
   try {
     const userRef = doc(firestore, COLLECTIONS.USERS, uid);
+    
+    // Filter out undefined values to prevent Firestore errors
+    const cleanedUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([_, value]) => value !== undefined)
+    );
+    
     await updateDoc(userRef, {
-      ...updates,
+      ...cleanedUpdates,
       updatedAt: Timestamp.fromDate(new Date()),
     });
   } catch (error) {

@@ -2,10 +2,10 @@
 
 > *A comprehensive React Native app built with Expo, designed to empower artisans and small business owners with intelligent financial management and marketing tools.*
 
-[![React Native](https://img.shields.io/badge/React%20Native-0.74-61DAFB?style=for-the-badge&logo=react)](https://reactnative.dev/)
-[![Expo](https://img.shields.io/badge/Expo-SDK%2051-000020?style=for-the-badge&logo=expo)](https://expo.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![Firebase](https://img.shields.io/badge/Firebase-10.x-FFCA28?style=for-the-badge&logo=firebase)](https://firebase.google.com/)
+[![React Native](https://img.shields.io/badge/React%20Native-0.81-61DAFB?style=for-the-badge&logo=react)](https://reactnative.dev/)
+[![Expo](https://img.shields.io/badge/Expo-SDK%2054-000020?style=for-the-badge&logo=expo)](https://expo.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
+[![Firebase](https://img.shields.io/badge/Firebase-12.x-FFCA28?style=for-the-badge&logo=firebase)](https://firebase.google.com/)
 
 ## 📱 App Overview
 
@@ -13,7 +13,14 @@ Anuga is a modern financial assistant app that combines **voice AI technology**,
 
 ## ✨ Key Features
 
-### 🎤 **Voice Assistant (Siri/Alexa-like)**
+### 🔐 **Secure Authentication System**
+- **Email/Password Authentication** with Firebase Auth
+- **User Profile Management** with persistent data storage
+- **Team Collaboration** - Share data across multiple devices
+- **Password Reset** functionality via email
+- **Real-time Authentication State** management
+
+### 🎤 **Voice Assistant (AI-Powered)**
 - **Hindi Voice Recognition** with natural language processing
 - **Smart Expense Entry**: "आज 500 रुपए कपड़े के लिए खर्च" → Auto-categorizes and saves
 - **Intelligent Conversation** with Dialogflow integration
@@ -34,24 +41,24 @@ Anuga is a modern financial assistant app that combines **voice AI technology**,
 - **Shipping Calculator**: Smart cost estimation with pin code-based delivery times
 - **Marketing Tips**: Professional business advice and best practices
 
-### 🏠 **Smart Dashboard**
-- **Financial Overview** with expense tracking and budget insights
-- **Product Management** with inventory and pricing tools
-- **Quick Actions** for common tasks
-- **Firebase Integration** for real-time data sync
+### ⚙️ **Settings & Profile Management**
+- **User Profile Editing** with real-time updates
+- **Account Management** and preferences
+- **Data Export** and backup options
+- **App Configuration** settings
 
 ## 🛠 Technical Stack
 
 ### **Frontend**
-- **React Native** with Expo managed workflow
-- **TypeScript** for type safety and better development experience
-- **React Native Paper** for Material Design components
-- **React Navigation** for seamless screen transitions
+- **React Native 0.81** with Expo SDK 54 managed workflow
+- **TypeScript 5.9** for type safety and better development experience
+- **React Native Paper 5.x** for Material Design components
+- **React Navigation 7.x** for seamless screen transitions
 - **react-native-chart-kit** for beautiful data visualizations
 
 ### **Backend & Services**
 - **Firebase Firestore** for real-time database
-- **Firebase Authentication** with Google Sign-In and anonymous auth
+- **Firebase Authentication** with Email/Password authentication
 - **Dialogflow ES** for natural language processing
 - **Expo Speech** for text-to-speech functionality
 - **Custom voice parsing** service for expense entry
@@ -101,24 +108,39 @@ Anuga is a modern financial assistant app that combines **voice AI technology**,
    - Press `a` for Android simulator
    - Press `i` for iOS simulator
 
-### **Firebase Setup (Optional)**
-For full functionality, set up Firebase:
+### **Firebase Setup (Required)**
+For the app to work properly, set up Firebase:
 
 1. Create a Firebase project at [Firebase Console](https://console.firebase.google.com)
-2. Enable Firestore Database and Authentication
-3. Copy your Firebase config to `config/firebase.ts`
-4. Update Firestore security rules using provided `firestore.rules`
+2. Enable **Firestore Database** and **Authentication**
+3. In Authentication settings, enable **Email/Password** provider
+4. Create a `.env` file in the project root with your Firebase config:
+
+```bash
+# Firebase Configuration
+EXPO_PUBLIC_FIREBASE_API_KEY=your-api-key
+EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789
+EXPO_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abcdef123456
+```
+
+5. Update Firestore security rules using the provided `firestore.rules` file
 
 ## 📱 App Structure
 
 ```
 anuga/
 ├── screens/                    # Main app screens
-│   ├── HomeScreen.tsx         # Dashboard with overview
+│   ├── HomeScreen.tsx         # Dashboard with overview & logout
+│   ├── AuthScreen.tsx         # Email/Password authentication
 │   ├── VoiceAssistantScreen.tsx # AI voice assistant
 │   ├── BusinessGuruScreen.tsx # Financial intelligence
-│   └── DigitalDukaanScreen.tsx # Marketing suite
+│   ├── DigitalDukaanScreen.tsx # Marketing suite
+│   └── SettingsScreen.tsx     # User settings & profile
 ├── services/                   # Business logic services
+│   ├── auth.ts               # Email/password authentication
 │   ├── dialogflow.ts          # AI conversation service
 │   ├── voiceExpenseParser.ts  # Voice-to-expense conversion
 │   ├── profitLossCalculator.ts # Financial calculations
@@ -131,12 +153,25 @@ anuga/
 ├── types/                      # TypeScript interfaces
 │   └── firebase.ts            # Data models
 └── config/                     # Configuration files
-    └── firebase.ts            # Firebase initialization
+    ├── firebase.ts            # Firebase initialization
+    └── app.ts                 # App configuration
 ```
 
 ## 🎯 Core Features Walkthrough
 
-### **1. Voice Assistant Experience**
+### **1. User Authentication Flow**
+```typescript
+// Email/Password sign up
+const signUpData = {
+  name: "John Artisan",
+  email: "john@example.com", 
+  password: "securepassword"
+};
+await signUp(signUpData);
+// → Creates user profile in Firestore automatically
+```
+
+### **2. Voice Assistant Experience**
 ```typescript
 // Natural language expense entry
 Input: "आज 500 रुपए कपड़े के लिए खर्च किया"
@@ -147,36 +182,39 @@ Output: {
 } → Auto-saved to Firestore
 ```
 
-### **2. Business Intelligence**
+### **3. Business Intelligence**
 ```typescript
 // Automated profit/loss calculation
 const financialSummary = await calculateFinancialSummary(userId);
 // Returns: revenue, expenses, profit, margins, insights
 ```
 
-### **3. Smart Marketing Tools**
+### **4. Smart Marketing Tools**
 ```typescript
 // AI-powered product descriptions
 Input: "Smartphone"
 Output: "स्मार्टफोन जो आपकी जिंदगी को बदल देगा! Latest features के साथ। 📱✨"
 ```
 
-## 🌟 Demo Features
+## 🌟 Key Highlights
 
-Perfect for hackathons and demonstrations:
-- **Mock Data**: Realistic sample data for offline demos
-- **Simulated Voice Recognition**: Works without native voice APIs
-- **Interactive Charts**: Real-time data visualizations
-- **Professional UI**: Hindi-first design with Material components
+Perfect for production and team collaboration:
+- **Secure Authentication**: Email/password system with persistent sessions
+- **Team Collaboration**: Multiple users can access shared data
+- **Real-time Sync**: Firebase integration with offline support
+- **Professional UI**: Material Design with Hindi-first approach
 - **Complete Workflows**: End-to-end user journeys
+- **Production Ready**: Robust error handling and user management
 
 ## 🔧 Development
 
 ### **Available Scripts**
 ```bash
-npx expo start          # Start development server
-npx expo start --clear  # Start with cleared cache
-npx expo build          # Build for production
+npm start               # Start development server
+npm run start:clear     # Start with cleared cache
+npm run android         # Run on Android device/simulator  
+npm run ios             # Run on iOS device/simulator
+npm run build           # Build for production
 npm run type-check      # Run TypeScript checks
 ```
 
@@ -184,25 +222,22 @@ npm run type-check      # Run TypeScript checks
 
 **Service Architecture**
 ```typescript
-// Example service structure
-export class VoiceExpenseParser {
-  parseExpense(text: string): ParsedExpense {
-    // Natural language processing logic
-  }
-}
+// Authentication service
+export const signInWithEmail = async (data: SignInData) => {
+  const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
+  return { user: userCredential.user, isNewUser: false };
+};
 ```
 
 **Firebase Integration**
 ```typescript
-// Real-time data with error handling
-const getUserProfile = async (userId: string) => {
-  try {
-    const profile = await getDoc(userRef);
-    return profile.exists() ? profile.data() : null;
-  } catch (error) {
-    // Graceful fallback for demo mode
-    return null;
-  }
+// Real-time data with error handling and type safety
+export const createUserProfile = async (profile: UserProfile) => {
+  const userRef = doc(firestore, 'users', profile.uid);
+  const cleanedProfile = Object.fromEntries(
+    Object.entries(profile).filter(([_, value]) => value !== undefined)
+  );
+  await setDoc(userRef, cleanedProfile, { merge: true });
 };
 ```
 
@@ -239,43 +274,39 @@ We welcome contributions! Here's how to get started:
 - Include error handling and loading states
 - Test on both Android and iOS
 
-## 🎖 Hackathon Ready
+## � Production Ready
 
-This project is specifically designed for hackathon demonstrations:
+This project is designed for real-world use:
 
-✅ **Complete Feature Set** - 4 major modules fully implemented  
-✅ **Professional UI/UX** - Polished interface with animations  
-✅ **Demo Data** - Works great for presentations  
-✅ **Multi-Language** - Hindi + English support  
-✅ **Real Integrations** - Firebase, voice processing, charts  
-✅ **Mobile Optimized** - Perfect for live device demos  
+✅ **Secure Authentication** - Email/password with Firebase Auth  
+✅ **Team Collaboration** - Multi-user support with shared data  
+✅ **Professional UI/UX** - Material Design with Hindi support  
+✅ **Real-time Sync** - Firebase Firestore integration  
+✅ **Error Handling** - Robust error management and user feedback  
+✅ **Type Safety** - Full TypeScript implementation  
+✅ **Mobile Optimized** - Perfect performance on iOS and Android  
 
 ## 🔧 Configuration
 
 ### **📁 Environment Variables**
-All API keys and configuration are managed through environment variables:
+All Firebase configuration is managed through environment variables:
 
-**🚀 Quick Setup:**
+**� Required Variables:**
 ```bash
-# Copy the example file
-cp .env.example .env
-
-# Edit with your API keys (all optional!)
-nano .env
+# Create .env file in project root
+EXPO_PUBLIC_FIREBASE_API_KEY=your-api-key
+EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
+EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
+EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789
+EXPO_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abcdef123456
 ```
 
-**🔑 Available Variables:**
-- `EXPO_PUBLIC_FIREBASE_*` - Firebase configuration (optional)
-- `EXPO_PUBLIC_DIALOGFLOW_*` - AI conversation settings (optional) 
-- `OPENAI_API_KEY` - For AI description generation (optional)
-- `EXPO_PUBLIC_DEMO_MODE` - Enable demo mode (default: true)
-- `EXPO_PUBLIC_MOCK_APIS` - Use mock API responses (default: true)
-
-**✅ Demo Mode (Default):**
-- All features work without any API keys
-- Perfect for hackathons and development
-- Realistic mock data and responses
-- Professional UI with complete workflows
+**🚀 Quick Setup:**
+1. Copy your Firebase project configuration
+2. Create `.env` file in the project root  
+3. Add all the variables above
+4. Restart the development server
 
 ### **Firebase Setup**
 ```typescript
@@ -307,14 +338,16 @@ service cloud.firestore {
 
 ```json
 {
-  "expo": "~51.0.0",
-  "react-native": "0.74.x",
-  "react-native-paper": "^5.x",
-  "firebase": "^10.x",
-  "react-native-chart-kit": "^6.x",
-  "@react-native-voice/voice": "^3.x",
-  "expo-speech": "^11.x",
-  "axios": "^1.x"
+  "expo": "~54.0.7",
+  "react": "19.1.0", 
+  "react-native": "0.81.4",
+  "react-native-paper": "^5.14.5",
+  "firebase": "^12.2.1",
+  "react-native-chart-kit": "^6.12.0",
+  "@react-native-voice/voice": "^3.2.4",
+  "expo-speech": "~14.0.7",
+  "@react-navigation/native": "^7.1.17",
+  "@react-navigation/bottom-tabs": "^7.4.7"
 }
 ```
 

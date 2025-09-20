@@ -29,16 +29,16 @@
     "small-business",
     "hackathon"
   ],
-  "author": "Your Name <your.email@example.com>",
+  "author": "AamishB",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yourusername/anuga.git"
+    "url": "git+https://github.com/AamishB/anuga.git"
   },
   "bugs": {
-    "url": "https://github.com/yourusername/anuga/issues"
+    "url": "https://github.com/AamishB/anuga/issues"
   },
-  "homepage": "https://github.com/yourusername/anuga#readme",
+  "homepage": "https://github.com/AamishB/anuga#readme",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",

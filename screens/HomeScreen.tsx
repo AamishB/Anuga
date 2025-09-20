@@ -11,14 +11,15 @@ import {
   TextInput,
   Chip,
   Snackbar,
-  FAB
+  FAB,
+  IconButton
 } from 'react-native-paper';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { addExpense, addProduct, getExpenses, getProducts } from '../services/firebase';
 import { Expense, Product, ExpenseCategory, ProductCategory } from '../types/firebase';
 
 const HomeScreen: React.FC = () => {
-  const { user, userProfile, signInAnonymously, signInWithGoogle } = useFirebase();
+  const { user, userProfile, signOut } = useFirebase();
   const [loading, setLoading] = useState(false);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -146,6 +147,36 @@ const HomeScreen: React.FC = () => {
     return products.reduce((total, product) => total + (product.price * product.quantity), 0);
   };
 
+  const handleSignOut = async () => {
+    try {
+      Alert.alert(
+        'Sign Out',
+        'Are you sure you want to sign out?',
+        [
+          {
+            text: 'Cancel',
+            style: 'cancel',
+          },
+          {
+            text: 'Sign Out',
+            style: 'destructive',
+            onPress: async () => {
+              try {
+                await signOut();
+                showSnackbar('Signed out successfully');
+              } catch (error) {
+                console.error('Sign out error:', error);
+                showSnackbar('Error signing out');
+              }
+            },
+          },
+        ],
+      );
+    } catch (error) {
+      console.error('Error:', error);
+    }
+  };
+
   if (loading && !user) {
     return (
       <View style={styles.centerContainer}>
@@ -155,37 +186,13 @@ const HomeScreen: React.FC = () => {
     );
   }
 
+  // Since we now handle authentication at the App level, 
+  // this component will only render when user is authenticated
   if (!user) {
     return (
-      <View style={styles.container}>
-        <Card style={styles.card}>
-          <Card.Content>
-            <Title>Welcome to Your Finance App! �</Title>
-            <Paragraph>
-              Sign in to start tracking your expenses and managing your products.
-            </Paragraph>
-            
-            <View style={styles.buttonContainer}>
-              <Button 
-                mode="contained" 
-                onPress={signInWithGoogle}
-                style={styles.button}
-                icon="google"
-              >
-                Sign in with Google
-              </Button>
-              
-              <Button 
-                mode="outlined" 
-                onPress={signInAnonymously}
-                style={styles.button}
-                icon="account"
-              >
-                Continue as Guest
-              </Button>
-            </View>
-          </Card.Content>
-        </Card>
+      <View style={styles.centerContainer}>
+        <ActivityIndicator size="large" />
+        <Text style={styles.loadingText}>Loading...</Text>
       </View>
     );
   }
@@ -204,6 +211,12 @@ const HomeScreen: React.FC = () => {
               <Title>{userProfile?.name || 'Loading...'}</Title>
               <Paragraph>{userProfile?.email || 'No email'}</Paragraph>
             </View>
+            <IconButton
+              icon="logout"
+              mode="outlined"
+              onPress={handleSignOut}
+              size={24}
+            />
           </View>
           
           <View style={styles.chipContainer}>
