@@ -7,6 +7,8 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "statusBarStyle": "light",
+    "statusBarHidden": true,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -19,7 +21,9 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSSpeechRecognitionUsageDescription": "This app uses speech recognition for voice commands.",
-        "NSMicrophoneUsageDescription": "This app uses the microphone for voice recognition."
+        "NSMicrophoneUsageDescription": "This app uses the microphone for voice recognition.",
+        "UIStatusBarHidden": true,
+        "UIViewControllerBasedStatusBarAppearance": false
       }
     },
     "android": {
@@ -29,6 +33,10 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
+      "statusBar": {
+        "hidden": true,
+        "style": "light"
+      },
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.INTERNET",
