@@ -4,6 +4,7 @@ import { Text, Surface, IconButton, ActivityIndicator } from 'react-native-paper
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import * as Speech from 'expo-speech';
+import { AnugaColors, AnugaSpacing, AnugaBorderRadius, AnugaShadows, DevanagariStyles } from '../config/theme';
 
 const { width } = Dimensions.get('window');
 
@@ -54,7 +55,7 @@ const ConversationView: React.FC<ConversationViewProps> = ({
     <View style={styles.container}>
       {/* Header */}
       <LinearGradient
-        colors={['#667eea', '#764ba2']}
+        colors={[AnugaColors.saffron, AnugaColors.deepSaffron]}
         style={styles.header}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
@@ -62,12 +63,12 @@ const ConversationView: React.FC<ConversationViewProps> = ({
         <BlurView intensity={20} style={styles.headerBlur}>
           {onClose && (
             <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-              <Text style={styles.closeButtonText}>← वापस</Text>
+              <Text style={[styles.closeButtonText, DevanagariStyles]}>← वापस</Text>
             </TouchableOpacity>
           )}
-          <Text style={styles.headerTitle}>बातचीत</Text>
+          <Text style={[styles.headerTitle, DevanagariStyles]}>बातचीत</Text>
           <TouchableOpacity style={styles.clearButton} onPress={onClear}>
-            <Text style={styles.clearButtonText}>🗑️ साफ करें</Text>
+            <Text style={[styles.clearButtonText, DevanagariStyles]}>🗑️ साफ करें</Text>
           </TouchableOpacity>
         </BlurView>
       </LinearGradient>
@@ -101,7 +102,7 @@ const ConversationView: React.FC<ConversationViewProps> = ({
                   <Text style={styles.messageTypeIcon}>
                     {message.type === 'user' ? '👤' : '🤖'}
                   </Text>
-                  <Text style={styles.messageTypeText}>
+                  <Text style={[styles.messageTypeText, DevanagariStyles]}>
                     {message.type === 'user' ? 'आप' : 'असिस्टेंट'}
                   </Text>
                 </View>
@@ -355,7 +356,7 @@ const styles = StyleSheet.create({
   },
   processingText: {
     marginLeft: 8,
-    color: '#667eea',
+    color: AnugaColors.saffron,
     fontSize: 14,
     fontWeight: '500',
     fontStyle: 'italic',

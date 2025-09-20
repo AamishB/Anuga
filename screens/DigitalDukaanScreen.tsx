@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, Alert, TextInput, Linking, PermissionsAndroid, Platform } from 'react-native';
 import { 
-  Card, 
   Title, 
   Paragraph, 
-  Button, 
   Text,
   ActivityIndicator,
   Surface,
@@ -16,10 +14,10 @@ import {
   Portal,
   Modal
 } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { addProduct } from '../services/firebase';
 import dialogflowService from '../services/dialogflow';
-import Voice from '@react-native-voice/voice';
 
 interface ProductForm {
   name: string;
@@ -83,8 +81,8 @@ const DigitalDukaanScreen: React.FC = () => {
   const [productStory, setProductStory] = useState('');
 
   const categories = [
-    'Electronics', 'Clothing', 'Home & Garden', 'Books', 'Sports', 
-    'Beauty', 'Toys', 'Food', 'Jewelry', 'Other'
+    'इलेक्ट्रॉनिक्स', 'कपड़े', 'घर और बगीचा', 'किताबें', 'खेल', 
+    'सौंदर्य', 'खिलौने', 'खाना', 'ज्वेलरी', 'अन्य'
   ];
 
   const descriptionStyles = [
@@ -499,46 +497,47 @@ const DigitalDukaanScreen: React.FC = () => {
       {/* Header */}
       <Card style={styles.headerCard}>
         <Card.Content>
-          <Title style={styles.headerTitle}>🏪 Digital Dukaan Pro</Title>
+          <Title style={styles.headerTitle}>🏪 Digital Dukaan</Title>
           <Paragraph style={styles.headerSubtitle}>
-            AI-powered multi-platform selling solution
+            अपना ऑनलाइन व्यापार शुरू करें
           </Paragraph>
         </Card.Content>
       </Card>
 
-      {/* Product Entry Form */}
-      <Card style={styles.formCard}>
-        <Card.Content>
-          <Title>नया प्रोडक्ट जोड़ें</Title>
-          
+        {/* Product Entry Form */}
+        <AnugaCard 
+          headerTitle="नया प्रोडक्ट जोड़ें ➕"
+          variant="default"
+          style={styles.sectionCard}
+        >
           {/* Product Name */}
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>प्रोडक्ट नाम *</Text>
+            <Text style={[styles.inputLabel, DevanagariStyles]}>प्रोडक्ट नाम *</Text>
             <TextInput
               style={styles.textInput}
               value={product.name}
               onChangeText={(text) => handleInputChange('name', text)}
-              placeholder="जैसे: Smartphone, T-Shirt, Book..."
-              placeholderTextColor="#999"
+              placeholder="जैसे: साड़ी, जूते, मोबाइल..."
+              placeholderTextColor={AnugaColors.mutedText}
             />
           </View>
 
           {/* Price */}
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>कीमत (₹) *</Text>
+            <Text style={[styles.inputLabel, DevanagariStyles]}>कीमत (₹) *</Text>
             <TextInput
               style={styles.textInput}
               value={product.price}
               onChangeText={(text) => handleInputChange('price', text)}
               placeholder="1000"
               keyboardType="numeric"
-              placeholderTextColor="#999"
+              placeholderTextColor={AnugaColors.mutedText}
             />
           </View>
 
           {/* Category */}
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>कैटेगरी</Text>
+            <Text style={[styles.inputLabel, DevanagariStyles]}>कैटेगरी</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.categoryContainer}>
                 {categories.map((category) => (
@@ -547,7 +546,14 @@ const DigitalDukaanScreen: React.FC = () => {
                     mode={product.category === category ? 'flat' : 'outlined'}
                     selected={product.category === category}
                     onPress={() => handleInputChange('category', category)}
-                    style={styles.categoryChip}
+                    style={[
+                      styles.categoryChip, 
+                      { 
+                        backgroundColor: product.category === category ? AnugaColors.saffron : AnugaColors.linen,
+                        borderColor: AnugaColors.saffron 
+                      }
+                    ]}
+                    textStyle={[DevanagariStyles, { fontSize: 12 }]}
                   >
                     {category}
                   </Chip>
@@ -560,53 +566,16 @@ const DigitalDukaanScreen: React.FC = () => {
           <View style={styles.inputContainer}>
             <View style={styles.descriptionHeader}>
               <Text style={styles.inputLabel}>प्रोडक्ट डिस्क्रिप्शन</Text>
-              <View style={styles.descriptionButtons}>
-                <IconButton
-                  icon="microphone"
-                  size={20}
-                  iconColor="#e91e63"
-                  onPress={startVoiceRecording}
-                  style={styles.voiceButton}
-                />
-                <Menu
-                  visible={showDescriptionMenu}
-                  onDismiss={() => setShowDescriptionMenu(false)}
-                  anchor={
-                    <Button
-                      mode="outlined"
-                      onPress={() => {
-                        if (descriptionOptions.length > 0) {
-                          setShowDescriptionMenu(true);
-                        } else {
-                          generateProductDescriptions();
-                        }
-                      }}
-                      loading={generatingDescription}
-                      disabled={!product.name || generatingDescription}
-                      compact
-                      icon="auto-fix"
-                    >
-                      {descriptionOptions.length > 0 ? 'Choose Style' : 'AI Generate'}
-                    </Button>
-                  }
-                >
-                  {descriptionOptions.map((option) => (
-                    <Menu.Item
-                      key={option.id}
-                      onPress={() => selectDescription(option)}
-                      title={`${descriptionStyles.find(s => s.key === option.id)?.icon} ${option.style}`}
-                    />
-                  ))}
-                  <Divider />
-                  <Menu.Item
-                    onPress={() => {
-                      setShowDescriptionMenu(false);
-                      generateProductDescriptions();
-                    }}
-                    title="🔄 Regenerate All"
-                  />
-                </Menu>
-              </View>
+              <Button
+                mode="outlined"
+                onPress={generateProductDescription}
+                loading={generatingDescription}
+                disabled={!product.name || generatingDescription}
+                compact
+                icon="auto-fix"
+              >
+                AI Generate
+              </Button>
             </View>
             <TextInput
               style={[styles.textInput, styles.multilineInput]}
@@ -615,37 +584,43 @@ const DigitalDukaanScreen: React.FC = () => {
               placeholder="प्रोडक्ट का विस्तृत विवरण..."
               multiline
               numberOfLines={4}
+              placeholderTextColor={AnugaColors.mutedText}
+            />
+          </View>
+
+          {/* Weight for Shipping */}
+          <View style={styles.inputContainer}>
+            <Text style={styles.inputLabel}>वजन (kg) - शिपिंग के लिए</Text>
+            <TextInput
+              style={styles.textInput}
+              value={product.weight}
+              onChangeText={(text) => handleInputChange('weight', text)}
+              placeholder="0.5"
+              keyboardType="numeric"
               placeholderTextColor="#999"
             />
-            
-            {productStory && (
-              <View style={styles.storyPreview}>
-                <Text style={styles.storyLabel}>🎬 Generated Story:</Text>
-                <Text style={styles.storyText} numberOfLines={3}>{productStory}</Text>
-              </View>
-            )}
           </View>
 
           {/* Save Product Button */}
-          <Button
-            mode="contained"
+          <AnugaButton
+            title="प्रोडक्ट सेव करें"
             onPress={saveProduct}
             loading={loading}
             disabled={loading || !product.name || !product.price}
+            variant="primary"
+            size="large"
+            icon="💾"
+            fullWidth
             style={styles.saveButton}
-            icon="content-save"
-          >
-            प्रोडक्ट सेव करें
-          </Button>
-        </Card.Content>
-      </Card>
+          />
+        </AnugaCard>
 
       {/* Multi-Platform Integration */}
       <Card style={styles.platformCard}>
         <Card.Content>
           <Title>प्लेटफॉर्म इंटीग्रेशन</Title>
           <Paragraph style={styles.platformSubtitle}>
-            अपने प्रोडक्ट्स को सभी प्लेटफॉर्म पर instantly post करें
+            अपने प्रोडक्ट्स को मल्टिपल प्लेटफॉर्म पर बेचें
           </Paragraph>
 
           <View style={styles.platformGrid}>
@@ -654,19 +629,10 @@ const DigitalDukaanScreen: React.FC = () => {
                 icon="shopping"
                 size={40}
                 iconColor="#FF9900"
+                onPress={() => handlePlatformIntegration('Amazon')}
               />
               <Text style={styles.platformText}>Amazon</Text>
-              <Button
-                mode="contained"
-                compact
-                onPress={postToAmazon}
-                loading={platformStatus.amazon === 'posting'}
-                disabled={!product.name || !product.price}
-                buttonColor={getPlatformButtonColor(platformStatus.amazon)}
-                style={styles.platformPostButton}
-              >
-                {getPlatformButtonText(platformStatus.amazon)}
-              </Button>
+              <Chip mode="outlined" compact>Demo</Chip>
             </Surface>
 
             <Surface style={styles.platformButton} elevation={2}>
@@ -674,19 +640,10 @@ const DigitalDukaanScreen: React.FC = () => {
                 icon="cart"
                 size={40}
                 iconColor="#047BD1"
+                onPress={() => handlePlatformIntegration('Flipkart')}
               />
               <Text style={styles.platformText}>Flipkart</Text>
-              <Button
-                mode="contained"
-                compact
-                onPress={postToFlipkart}
-                loading={platformStatus.flipkart === 'posting'}
-                disabled={!product.name || !product.price}
-                buttonColor={getPlatformButtonColor(platformStatus.flipkart)}
-                style={styles.platformPostButton}
-              >
-                {getPlatformButtonText(platformStatus.flipkart)}
-              </Button>
+              <Chip mode="outlined" compact>Demo</Chip>
             </Surface>
 
             <Surface style={styles.platformButton} elevation={2}>
@@ -694,114 +651,90 @@ const DigitalDukaanScreen: React.FC = () => {
                 icon="heart"
                 size={40}
                 iconColor="#D5641C"
+                onPress={() => handlePlatformIntegration('Etsy')}
               />
               <Text style={styles.platformText}>Etsy</Text>
-              <Button
-                mode="contained"
-                compact
-                onPress={postToEtsy}
-                loading={platformStatus.etsy === 'posting'}
-                disabled={!product.name || !product.price}
-                buttonColor={getPlatformButtonColor(platformStatus.etsy)}
-                style={styles.platformPostButton}
-              >
-                {getPlatformButtonText(platformStatus.etsy)}
-              </Button>
-            </Surface>
-
-            <Surface style={styles.platformButton} elevation={2}>
-              <IconButton
-                icon="instagram"
-                size={40}
-                iconColor="#E4405F"
-              />
-              <Text style={styles.platformText}>Instagram</Text>
-              <Button
-                mode="contained"
-                compact
-                onPress={postToInstagram}
-                loading={platformStatus.instagram === 'posting'}
-                disabled={!product.name && !productStory}
-                buttonColor={getPlatformButtonColor(platformStatus.instagram)}
-                style={styles.platformPostButton}
-              >
-                {getPlatformButtonText(platformStatus.instagram)}
-              </Button>
+              <Chip mode="outlined" compact>Demo</Chip>
             </Surface>
           </View>
+        </Card.Content>
+      </Card>
+
+      {/* Shipping Calculator */}
+      <Card style={styles.shippingCard}>
+        <Card.Content>
+          <Title>शिपिंग कॉस्ट कैलकुलेटर</Title>
+          <Paragraph style={styles.shippingSubtitle}>
+            वजन और पिन कोड के अनुसार शिपिंग चार्ज
+          </Paragraph>
+
+          <View style={styles.shippingInputs}>
+            <View style={styles.shippingInputGroup}>
+              <Text style={styles.inputLabel}>वजन (kg)</Text>
+              <TextInput
+                style={styles.shippingInput}
+                value={shippingData.weight.toString()}
+                onChangeText={(text) => setShippingData(prev => ({ ...prev, weight: parseFloat(text) || 0 }))}
+                placeholder="1.0"
+                keyboardType="numeric"
+                placeholderTextColor="#999"
+              />
+            </View>
+
+            <View style={styles.shippingInputGroup}>
+              <Text style={styles.inputLabel}>पिन कोड</Text>
+              <TextInput
+                style={styles.shippingInput}
+                value={shippingData.pinCode}
+                onChangeText={(text) => setShippingData(prev => ({ ...prev, pinCode: text }))}
+                placeholder="110001"
+                keyboardType="numeric"
+                placeholderTextColor="#999"
+                maxLength={6}
+              />
+            </View>
+          </View>
+
+          <Button
+            mode="contained"
+            onPress={calculateShipping}
+            style={styles.calculateButton}
+            icon="calculator"
+          >
+            शिपिंग कॉस्ट कैलकुलेट करें
+          </Button>
+
+          {shippingData.cost > 0 && (
+            <Surface style={styles.shippingResult}>
+              <View style={styles.shippingResultRow}>
+                <Text style={styles.shippingResultLabel}>शिपिंग चार्ज:</Text>
+                <Text style={styles.shippingResultValue}>₹{shippingData.cost}</Text>
+              </View>
+              <View style={styles.shippingResultRow}>
+                <Text style={styles.shippingResultLabel}>डिलिवरी टाइम:</Text>
+                <Text style={styles.shippingResultValue}>{shippingData.deliveryDays}</Text>
+              </View>
+              <Text style={styles.formulaText}>
+                फॉर्मूला: वजन × ₹10 + ₹50 (बेस चार्ज)
+              </Text>
+            </Surface>
+          )}
         </Card.Content>
       </Card>
 
       {/* Quick Tips */}
       <Card style={styles.tipsCard}>
         <Card.Content>
-          <Title>💡 Pro Selling Tips</Title>
+          <Title>💡 मार्केटिंग टिप्स</Title>
           <View style={styles.tipsList}>
-            <Text style={styles.tipItem}>• Use voice stories to create emotional connection</Text>
-            <Text style={styles.tipItem}>• Try different AI description styles for different platforms</Text>
-            <Text style={styles.tipItem}>• Post simultaneously to maximize reach</Text>
-            <Text style={styles.tipItem}>• Instagram stories work great with voice narratives</Text>
-            <Text style={styles.tipItem}>• Monitor platform-specific performance metrics</Text>
+            <Text style={styles.tipItem}>• अच्छी क्वालिटी की फोटो लगाएं</Text>
+            <Text style={styles.tipItem}>• प्रोडक्ट डिस्क्रिप्शन में keywords इस्तेमाल करें</Text>
+            <Text style={styles.tipItem}>• Competitive pricing रखें</Text>
+            <Text style={styles.tipItem}>• Customer reviews को encourage करें</Text>
+            <Text style={styles.tipItem}>• Fast shipping और good packaging करें</Text>
           </View>
         </Card.Content>
       </Card>
-
-      {/* Voice Recording Modal */}
-      <Portal>
-        <Modal 
-          visible={showVoiceModal} 
-          onDismiss={() => setShowVoiceModal(false)}
-          contentContainerStyle={styles.voiceModal}
-        >
-          <Title>🎙️ Tell Your Product Story</Title>
-          <Paragraph style={styles.voiceInstructions}>
-            प्रोडक्ट की कहानी बताएं - यह कैसे बना, क्यों special है, आपका experience क्या है...
-          </Paragraph>
-          
-          <View style={styles.voiceControls}>
-            <IconButton
-              icon={isRecording ? "stop" : "microphone"}
-              size={60}
-              iconColor={isRecording ? "#f44336" : "#e91e63"}
-              onPress={isRecording ? stopVoiceRecording : () => Voice.start('hi-IN')}
-              style={[styles.recordButton, isRecording && styles.recordingActive]}
-            />
-          </View>
-          
-          {isRecording && (
-            <View style={styles.recordingIndicator}>
-              <ActivityIndicator animating={true} color="#e91e63" />
-              <Text style={styles.recordingText}>Listening...</Text>
-            </View>
-          )}
-          
-          {voiceText && (
-            <View style={styles.transcriptionBox}>
-              <Text style={styles.transcriptionLabel}>Your Story:</Text>
-              <Text style={styles.transcriptionText}>{voiceText}</Text>
-            </View>
-          )}
-          
-          <View style={styles.voiceModalButtons}>
-            <Button 
-              mode="outlined" 
-              onPress={() => setShowVoiceModal(false)}
-              style={styles.modalButton}
-            >
-              Cancel
-            </Button>
-            <Button 
-              mode="contained" 
-              onPress={generateStoryFromVoice}
-              disabled={!voiceText || generatingStory}
-              loading={generatingStory}
-              style={styles.modalButton}
-            >
-              Generate Story
-            </Button>
-          </View>
-        </Modal>
-      </Portal>
 
       <Snackbar
         visible={snackbarVisible}
@@ -811,218 +744,174 @@ const DigitalDukaanScreen: React.FC = () => {
       >
         {snackbarMessage}
       </Snackbar>
-    </ScrollView>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f7fa',
   },
-  headerCard: {
-    margin: 16,
-    marginBottom: 8,
-    elevation: 6,
-    backgroundColor: '#6c63ff',
-    borderRadius: 16,
+  scrollView: {
+    flex: 1,
   },
-  headerTitle: {
-    color: '#ffffff',
-    fontSize: 24,
-    fontWeight: 'bold',
+  
+  // Section Cards
+  sectionCard: {
+    marginHorizontal: AnugaSpacing.base,
+    marginBottom: AnugaSpacing.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderRadius: AnugaBorderRadius.lg,
   },
-  headerSubtitle: {
-    color: '#e0e7ff',
-    fontSize: 14,
-  },
-  formCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
-    borderRadius: 12,
-  },
+  
+  // Form Input Styles
   inputContainer: {
-    marginVertical: 12,
+    marginVertical: AnugaSpacing.base,
   },
   inputLabel: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#333',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: AnugaSpacing.sm,
+    color: AnugaColors.primaryText,
+    lineHeight: 20,
+    includeFontPadding: false,
   },
   textInput: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
+    borderWidth: 2,
+    borderColor: AnugaColors.mutedText,
+    borderRadius: AnugaBorderRadius.lg,
+    padding: AnugaSpacing.base,
     fontSize: 16,
-    backgroundColor: '#fff',
-    color: '#333',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    color: AnugaColors.primaryText,
+    lineHeight: 22,
+    includeFontPadding: false,
+    ...AnugaShadows.sm,
   },
   multilineInput: {
     minHeight: 100,
     textAlignVertical: 'top',
+    borderColor: AnugaColors.saffron,
   },
+  
+  // Category Selection
   categoryContainer: {
     flexDirection: 'row',
-    paddingVertical: 8,
+    paddingVertical: AnugaSpacing.xs,
+    gap: AnugaSpacing.xs,
   },
   categoryChip: {
-    marginRight: 8,
+    marginRight: AnugaSpacing.xs,
   },
+  
+  // Description Section
   descriptionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
-  },
-  descriptionButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  voiceButton: {
-    margin: 0,
-    marginRight: 8,
-  },
-  storyPreview: {
-    backgroundColor: '#f0f8ff',
-    padding: 12,
-    borderRadius: 8,
-    marginTop: 8,
-    borderLeftWidth: 4,
-    borderLeftColor: '#e91e63',
-  },
-  storyLabel: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#666',
-    marginBottom: 4,
-  },
-  storyText: {
-    fontSize: 14,
-    color: '#333',
-    lineHeight: 20,
+    marginBottom: AnugaSpacing.xs,
   },
   saveButton: {
-    marginTop: 20,
-    paddingVertical: 8,
+    marginTop: AnugaSpacing.xl,
+    marginBottom: AnugaSpacing.lg,
   },
-  platformCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
-    borderRadius: 12,
-  },
+  
+  // Platform Integration
   platformSubtitle: {
-    color: '#666',
-    marginBottom: 16,
+    color: AnugaColors.secondaryText,
+    marginBottom: AnugaSpacing.base,
+    textAlign: 'center',
   },
   platformGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
     marginTop: 12,
   },
   platformButton: {
     alignItems: 'center',
     padding: 16,
     borderRadius: 12,
-    width: '48%',
-    marginBottom: 12,
+    minWidth: 90,
   },
   platformText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: 'bold',
     marginTop: 4,
-    marginBottom: 8,
+    marginBottom: 4,
   },
-  platformPostButton: {
-    marginTop: 4,
-  },
-  tipsCard: {
+  shippingCard: {
     margin: 16,
     marginVertical: 8,
-    marginBottom: 24,
-    elevation: 2,
+    elevation: 4,
     borderRadius: 12,
   },
-  tipsList: {
+  shippingSubtitle: {
+    color: '#666',
+    marginBottom: 16,
+  },
+  shippingInputs: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  shippingInputGroup: {
+    flex: 1,
+    marginHorizontal: 4,
+  },
+  shippingInput: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    backgroundColor: '#fff',
+    textAlign: 'center',
+  },
+  calculateButton: {
+    marginVertical: 12,
+  },
+  shippingResult: {
+    backgroundColor: '#f0f8ff',
+    padding: 16,
+    borderRadius: 12,
+    elevation: 1,
     marginTop: 12,
+  },
+  shippingResultRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  shippingResultLabel: {
+    fontSize: 14,
+    color: '#666',
+  },
+  shippingResultValue: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#2196f3',
+  },
+  formulaText: {
+    fontSize: 12,
+    color: '#999',
+    fontStyle: 'italic',
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  
+  // Tips Section
+  tipsList: {
+    marginTop: AnugaSpacing.sm,
   },
   tipItem: {
     fontSize: 14,
-    color: '#555',
-    marginVertical: 4,
+    color: AnugaColors.primaryText,
+    marginVertical: AnugaSpacing.xs,
     lineHeight: 20,
-  },
-  voiceModal: {
-    backgroundColor: 'white',
-    margin: 20,
-    padding: 20,
-    borderRadius: 16,
-    elevation: 8,
-  },
-  voiceInstructions: {
-    textAlign: 'center',
-    color: '#666',
-    marginBottom: 20,
-    lineHeight: 22,
-  },
-  voiceControls: {
-    alignItems: 'center',
-    marginVertical: 20,
-  },
-  recordButton: {
-    backgroundColor: '#fce4ec',
-    borderRadius: 50,
-  },
-  recordingActive: {
-    backgroundColor: '#ffebee',
-    elevation: 8,
-  },
-  recordingIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 16,
-  },
-  recordingText: {
-    marginLeft: 8,
-    fontSize: 16,
-    color: '#e91e63',
-    fontWeight: 'bold',
-  },
-  transcriptionBox: {
-    backgroundColor: '#f5f5f5',
-    padding: 16,
-    borderRadius: 12,
-    marginVertical: 16,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-  },
-  transcriptionLabel: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#666',
-    marginBottom: 8,
-  },
-  transcriptionText: {
-    fontSize: 14,
-    color: '#333',
-    lineHeight: 20,
-  },
-  voiceModalButtons: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 20,
-  },
-  modalButton: {
-    flex: 1,
-    marginHorizontal: 8,
   },
   snackbar: {
-    backgroundColor: '#333',
+    backgroundColor: AnugaColors.charcoal,
+    marginBottom: AnugaSpacing.xl,
   },
 });
 

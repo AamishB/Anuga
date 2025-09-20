@@ -1,13 +1,15 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { PaperProvider, MD3LightTheme, ActivityIndicator } from 'react-native-paper';
+import { PaperProvider, ActivityIndicator } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { View, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import { FirebaseProvider, useFirebase } from './contexts/FirebaseContext';
+import { AnugaTheme, AnugaColors } from './config/theme';
 import AuthScreen from './screens/AuthScreen';
 import HomeScreen from './screens/HomeScreen';
 import VoiceAssistantScreen from './screens/VoiceAssistantScreen';
@@ -17,17 +19,6 @@ import SettingsScreen from './screens/SettingsScreen';
 
 const Tab = createBottomTabNavigator();
 
-// Custom theme (optional - you can customize colors here)
-const theme = {
-  ...MD3LightTheme,
-  colors: {
-    ...MD3LightTheme.colors,
-    primary: '#6200EE',
-    primaryContainer: '#E8DEF8',
-    secondary: '#03DAC6',
-  },
-};
-
 // App Navigator Component that handles authentication state
 const AppNavigator: React.FC = () => {
   const { user, loading } = useFirebase();
@@ -36,7 +27,7 @@ const AppNavigator: React.FC = () => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <ActivityIndicator size="large" color={AnugaTheme.colors.primary} />
       </View>
     );
   }
@@ -53,11 +44,13 @@ const AppNavigator: React.FC = () => {
         screenOptions={({ route }) => ({
           tabBarIcon: ({ focused, color, size }) => {
             let iconName: keyof typeof Ionicons.glyphMap;
+            let iconSize = size;
 
             if (route.name === 'Home') {
               iconName = 'home';
             } else if (route.name === 'Assistant') {
               iconName = 'mic';
+              iconSize = focused ? 32 : 28; // Larger size for assistant
             } else if (route.name === 'BusinessGuru') {
               iconName = 'briefcase';
             } else if (route.name === 'DigitalDukaan') {
@@ -68,10 +61,51 @@ const AppNavigator: React.FC = () => {
               iconName = 'home';
             }
 
-            return <Ionicons name={iconName} size={size} color={color} />;
+            // Special styling for Assistant tab
+            if (route.name === 'Assistant') {
+              return (
+                <View style={{
+                  backgroundColor: focused ? AnugaColors.saffron : AnugaColors.linen,
+                  borderRadius: 25,
+                  width: 50,
+                  height: 50,
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  marginTop: -10, // Raise it above other tabs
+                  shadowColor: AnugaColors.saffron,
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: focused ? 0.3 : 0.1,
+                  shadowRadius: 8,
+                  elevation: focused ? 8 : 4,
+                  borderWidth: focused ? 0 : 2,
+                  borderColor: AnugaColors.saffron,
+                }}>
+                  <Ionicons 
+                    name={iconName} 
+                    size={iconSize} 
+                    color={focused ? AnugaColors.whiteText : AnugaColors.saffron} 
+                  />
+                </View>
+              );
+            }
+
+            return <Ionicons name={iconName} size={iconSize} color={color} />;
           },
-          tabBarActiveTintColor: theme.colors.primary,
-          tabBarInactiveTintColor: 'gray',
+          tabBarActiveTintColor: AnugaColors.saffron,
+          tabBarInactiveTintColor: AnugaColors.mutedText,
+          tabBarStyle: {
+            backgroundColor: AnugaTheme.colors.surface,
+            borderTopWidth: 1,
+            borderTopColor: AnugaTheme.colors.outlineVariant,
+            paddingTop: 8,
+            paddingBottom: 8,
+            height: 70, // Increased height for better assistant tab visibility
+          },
+          tabBarLabelStyle: {
+            fontSize: 12,
+            fontWeight: '500',
+            marginBottom: 4,
+          },
           headerShown: false, // Remove all screen headers
         })}
       >
@@ -80,12 +114,12 @@ const AppNavigator: React.FC = () => {
           component={HomeScreen}
         />
         <Tab.Screen 
-          name="Assistant" 
-          component={VoiceAssistantScreen}
-        />
-        <Tab.Screen 
           name="BusinessGuru" 
           component={BusinessGuruScreen}
+        />
+        <Tab.Screen 
+          name="Assistant" 
+          component={VoiceAssistantScreen}
         />
         <Tab.Screen 
           name="DigitalDukaan" 
@@ -103,10 +137,14 @@ const AppNavigator: React.FC = () => {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <PaperProvider theme={theme}>
+      <PaperProvider theme={AnugaTheme}>
         <FirebaseProvider>
+          <LinearGradient
+            colors={[AnugaTheme.colors.background, AnugaTheme.colors.surface]}
+            style={StyleSheet.absoluteFillObject}
+          />
           <AppNavigator />
-          <StatusBar style="light" hidden={true} />
+          <StatusBar style="dark" backgroundColor={AnugaTheme.colors.surface} hidden={true} />
         </FirebaseProvider>
       </PaperProvider>
     </SafeAreaProvider>
@@ -118,6 +156,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
+    backgroundColor: AnugaTheme.colors.background,
   },
 });

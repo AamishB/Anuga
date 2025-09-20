@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { 
-  Card, 
   Title, 
   Paragraph, 
-  Button, 
   TextInput,
   Text,
   Snackbar,
   HelperText,
   Divider
 } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFirebase } from '../contexts/FirebaseContext';
+import { AnugaCard, AnugaButton } from '../components/AnugaUI';
+import { AnugaTheme, AnugaColors, AnugaSpacing, AnugaBorderRadius } from '../config/theme';
 
 interface FormData {
   name: string;
@@ -157,20 +158,29 @@ const AuthScreen: React.FC = () => {
 
   if (showForgotPassword) {
     return (
-      <KeyboardAvoidingView 
-        style={styles.container} 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <LinearGradient
+        colors={[AnugaColors.cream, AnugaColors.sandalwood]}
+        style={styles.container}
       >
-        <ScrollView contentContainerStyle={styles.scrollContainer}>
-          <Card style={styles.card}>
-            <Card.Content>
-              <Title style={styles.title}>Reset Password 🔐</Title>
+        <KeyboardAvoidingView 
+          style={styles.keyboardContainer} 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView contentContainerStyle={styles.scrollContainer}>
+            <View style={styles.logoContainer}>
+              <Text style={styles.logo}>🏺</Text>
+              <Text style={styles.appName}>Anuga</Text>
+              <Text style={styles.appTagline}>कारीगरों का डिजिटल सहायक</Text>
+            </View>
+
+            <AnugaCard variant="minimal" style={styles.authCard}>
+              <Title style={styles.title}>पासवर्ड रीसेट करें 🔐</Title>
               <Paragraph style={styles.subtitle}>
-                Enter your email address and we'll send you a link to reset your password.
+                अपना ईमेल एड्रेस डालें, हम आपको पासवर्ड रीसेट का लिंक भेजेंगे।
               </Paragraph>
 
               <TextInput
-                label="Email Address"
+                label="ईमेल एड्रेस"
                 value={formData.email}
                 onChangeText={(value) => updateFormData('email', value)}
                 mode="outlined"
@@ -179,6 +189,12 @@ const AuthScreen: React.FC = () => {
                 autoCapitalize="none"
                 autoComplete="email"
                 error={!!errors.email}
+                theme={{
+                  colors: {
+                    primary: AnugaColors.saffron,
+                    outline: AnugaColors.stone,
+                  },
+                }}
               />
               <HelperText type="error" visible={!!errors.email}>
                 {errors.email}
@@ -188,60 +204,71 @@ const AuthScreen: React.FC = () => {
                 <Text style={styles.errorText}>{errors.general}</Text>
               )}
 
-              <Button 
-                mode="contained" 
+              <AnugaButton 
+                title="रीसेट ईमेल भेजें"
                 onPress={handleForgotPassword}
-                style={styles.button}
+                variant="primary"
+                size="large"
+                icon="📧"
                 loading={loading}
                 disabled={loading}
-              >
-                Send Reset Email
-              </Button>
+                fullWidth
+                style={styles.submitButton}
+              />
 
-              <Button 
-                mode="text" 
+              <AnugaButton 
+                title="साइन इन पर वापस जाएं"
                 onPress={() => setShowForgotPassword(false)}
-                style={styles.textButton}
-              >
-                Back to Sign In
-              </Button>
-            </Card.Content>
-          </Card>
-        </ScrollView>
+                variant="outline"
+                style={styles.switchButton}
+              />
+            </AnugaCard>
+          </ScrollView>
 
-        <Snackbar
-          visible={snackbarVisible}
-          onDismiss={() => setSnackbarVisible(false)}
-          duration={4000}
-        >
-          {snackbarMessage}
-        </Snackbar>
-      </KeyboardAvoidingView>
+          <Snackbar
+            visible={snackbarVisible}
+            onDismiss={() => setSnackbarVisible(false)}
+            duration={4000}
+            style={styles.snackbar}
+          >
+            {snackbarMessage}
+          </Snackbar>
+        </KeyboardAvoidingView>
+      </LinearGradient>
     );
   }
 
   return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <LinearGradient
+      colors={[AnugaColors.cream, AnugaColors.sandalwood]}
+      style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <Card style={styles.card}>
-          <Card.Content>
+      <KeyboardAvoidingView 
+        style={styles.keyboardContainer} 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView contentContainerStyle={styles.scrollContainer}>
+          <View style={styles.logoContainer}>
+            <Text style={styles.logo}>🏺</Text>
+            <Text style={styles.appName}>Anuga</Text>
+            <Text style={styles.appTagline}>कारीगरों का डिजिटल सहायक</Text>
+          </View>
+
+          <AnugaCard variant="minimal" style={styles.authCard}>
             <Title style={styles.title}>
-              {isSignUp ? 'Create Account 🚀' : 'Welcome Back 👋'}
+              {isSignUp ? 'नया खाता बनाएं 🚀' : 'वापस स्वागत है �'}
             </Title>
             <Paragraph style={styles.subtitle}>
               {isSignUp 
-                ? 'Join your team and start tracking your financial data together'
-                : 'Sign in to access your financial dashboard and data'
+                ? 'अपनी व्यापारिक यात्रा शुरू करें और अपने वित्त को ट्रैक करें'
+                : 'अपने वित्तीय डैशबोर्ड में साइन इन करें'
               }
             </Paragraph>
 
             {isSignUp && (
               <>
                 <TextInput
-                  label="Full Name"
+                  label="पूरा नाम"
                   value={formData.name}
                   onChangeText={(value) => updateFormData('name', value)}
                   mode="outlined"
@@ -249,6 +276,12 @@ const AuthScreen: React.FC = () => {
                   autoCapitalize="words"
                   autoComplete="name"
                   error={!!errors.name}
+                  theme={{
+                    colors: {
+                      primary: AnugaColors.saffron,
+                      outline: AnugaColors.stone,
+                    },
+                  }}
                 />
                 <HelperText type="error" visible={!!errors.name}>
                   {errors.name}
@@ -257,7 +290,7 @@ const AuthScreen: React.FC = () => {
             )}
 
             <TextInput
-              label="Email Address"
+              label="ईमेल एड्रेस"
               value={formData.email}
               onChangeText={(value) => updateFormData('email', value)}
               mode="outlined"
@@ -266,13 +299,19 @@ const AuthScreen: React.FC = () => {
               autoCapitalize="none"
               autoComplete="email"
               error={!!errors.email}
+              theme={{
+                colors: {
+                  primary: AnugaColors.saffron,
+                  outline: AnugaColors.stone,
+                },
+              }}
             />
             <HelperText type="error" visible={!!errors.email}>
               {errors.email}
             </HelperText>
 
             <TextInput
-              label="Password"
+              label="पासवर्ड"
               value={formData.password}
               onChangeText={(value) => updateFormData('password', value)}
               mode="outlined"
@@ -280,6 +319,12 @@ const AuthScreen: React.FC = () => {
               secureTextEntry={!showPassword}
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
               error={!!errors.password}
+              theme={{
+                colors: {
+                  primary: AnugaColors.saffron,
+                  outline: AnugaColors.stone,
+                },
+              }}
               right={
                 <TextInput.Icon 
                   icon={showPassword ? 'eye-off' : 'eye'} 
@@ -294,7 +339,7 @@ const AuthScreen: React.FC = () => {
             {isSignUp && (
               <>
                 <TextInput
-                  label="Confirm Password"
+                  label="पासवर्ड दोबारा डालें"
                   value={formData.confirmPassword}
                   onChangeText={(value) => updateFormData('confirmPassword', value)}
                   mode="outlined"
@@ -302,6 +347,12 @@ const AuthScreen: React.FC = () => {
                   secureTextEntry={!showPassword}
                   autoComplete="new-password"
                   error={!!errors.confirmPassword}
+                  theme={{
+                    colors: {
+                      primary: AnugaColors.saffron,
+                      outline: AnugaColors.stone,
+                    },
+                  }}
                 />
                 <HelperText type="error" visible={!!errors.confirmPassword}>
                   {errors.confirmPassword}
@@ -313,96 +364,141 @@ const AuthScreen: React.FC = () => {
               <Text style={styles.errorText}>{errors.general}</Text>
             )}
 
-            <Button 
-              mode="contained" 
+            <AnugaButton 
+              title={isSignUp ? 'खाता बनाएं' : 'साइन इन करें'}
               onPress={handleSubmit}
-              style={styles.button}
+              variant="primary"
+              size="large"
+              icon={isSignUp ? '🚀' : '🔑'}
               loading={loading}
               disabled={loading}
-            >
-              {isSignUp ? 'Create Account' : 'Sign In'}
-            </Button>
+              fullWidth
+              style={styles.submitButton}
+            />
 
             {!isSignUp && (
-              <Button 
-                mode="text" 
+              <AnugaButton 
+                title="पासवर्ड भूल गए?"
                 onPress={() => setShowForgotPassword(true)}
-                style={styles.textButton}
-              >
-                Forgot Password?
-              </Button>
+                variant="minimal"
+                style={styles.forgotButton}
+              />
             )}
 
             <Divider style={styles.divider} />
 
-            <Button 
-              mode="outlined" 
-              onPress={switchMode}
-              style={styles.button}
-            >
-              {isSignUp 
-                ? 'Already have an account? Sign In' 
-                : "Don't have an account? Sign Up"
+            <AnugaButton 
+              title={isSignUp 
+                ? 'पहले से खाता है? साइन इन करें' 
+                : "खाता नहीं है? साइन अप करें"
               }
-            </Button>
-          </Card.Content>
-        </Card>
-      </ScrollView>
+              onPress={switchMode}
+              variant="outline"
+              style={styles.switchButton}
+            />
+          </AnugaCard>
+        </ScrollView>
 
-      <Snackbar
-        visible={snackbarVisible}
-        onDismiss={() => setSnackbarVisible(false)}
-        duration={4000}
-      >
-        {snackbarMessage}
-      </Snackbar>
-    </KeyboardAvoidingView>
+        <Snackbar
+          visible={snackbarVisible}
+          onDismiss={() => setSnackbarVisible(false)}
+          duration={4000}
+          style={styles.snackbar}
+        >
+          {snackbarMessage}
+        </Snackbar>
+      </KeyboardAvoidingView>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+  },
+  keyboardContainer: {
+    flex: 1,
   },
   scrollContainer: {
     flexGrow: 1,
     justifyContent: 'center',
-    padding: 20,
+    paddingHorizontal: AnugaSpacing.lg,
+    paddingVertical: AnugaSpacing.xl,
   },
-  card: {
-    elevation: 8,
-    borderRadius: 16,
+  logoContainer: {
+    alignItems: 'center',
+    marginBottom: AnugaSpacing['3xl'],
+    paddingTop: AnugaSpacing.xl,
+  },
+  logo: {
+    fontSize: 80,
+    marginBottom: AnugaSpacing.base,
+  },
+  appName: {
+    fontSize: 36,
+    fontWeight: '800',
+    color: AnugaColors.saffron,
+    marginBottom: AnugaSpacing.xs,
+    textShadowColor: 'rgba(0, 0, 0, 0.1)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
+  },
+  appTagline: {
+    fontSize: 16,
+    color: AnugaColors.secondaryText,
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  authCard: {
+    marginHorizontal: 0,
+    backgroundColor: AnugaColors.offWhite,
+    borderRadius: AnugaBorderRadius.xl,
+    paddingVertical: AnugaSpacing.lg,
+    paddingHorizontal: AnugaSpacing.lg,
   },
   title: {
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: AnugaSpacing.sm,
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    color: AnugaColors.primaryText,
   },
   subtitle: {
     textAlign: 'center',
-    marginBottom: 24,
-    color: '#666',
+    marginBottom: AnugaSpacing.xl,
+    color: AnugaColors.secondaryText,
+    fontSize: 15,
+    lineHeight: 22,
   },
   input: {
-    marginBottom: 8,
+    marginBottom: AnugaSpacing.xs,
+    backgroundColor: 'transparent',
   },
-  button: {
-    marginVertical: 8,
-    paddingVertical: 4,
+  submitButton: {
+    marginTop: AnugaSpacing.base,
+    marginBottom: AnugaSpacing.base,
   },
-  textButton: {
-    marginVertical: 4,
+  forgotButton: {
+    marginVertical: AnugaSpacing.xs,
+    alignSelf: 'center',
   },
   divider: {
-    marginVertical: 16,
+    marginVertical: AnugaSpacing.lg,
+    backgroundColor: AnugaColors.mutedText,
+  },
+  switchButton: {
+    marginTop: AnugaSpacing.sm,
   },
   errorText: {
-    color: '#B71C1C',
+    color: AnugaColors.error,
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: AnugaSpacing.base,
     fontSize: 14,
+    fontWeight: '500',
+  },
+  snackbar: {
+    backgroundColor: AnugaColors.charcoal,
+    marginBottom: AnugaSpacing.xl,
   },
 });
 

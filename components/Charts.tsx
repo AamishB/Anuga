@@ -1,12 +1,13 @@
 import React from 'react';
 import { View, StyleSheet, Dimensions } from 'react-native';
-import { Text, Card, Title } from 'react-native-paper';
+import { Text, Title } from 'react-native-paper';
 import {
   PieChart,
   BarChart,
   LineChart,
   ProgressChart
 } from 'react-native-chart-kit';
+import { AnugaColors, AnugaSpacing, AnugaBorderRadius } from '../config/theme';
 
 const screenWidth = Dimensions.get('window').width;
 
@@ -28,288 +29,285 @@ interface TrendChartProps {
 }
 
 const chartConfig = {
-  backgroundColor: '#ffffff',
-  backgroundGradientFrom: '#ffffff',
-  backgroundGradientTo: '#ffffff',
+  backgroundColor: 'rgba(255, 255, 255, 0.95)',
+  backgroundGradientFrom: AnugaColors.cream,
+  backgroundGradientTo: AnugaColors.sandalwood,
   decimalPlaces: 0,
-  color: (opacity = 1) => `rgba(33, 150, 243, ${opacity})`,
-  labelColor: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
+  color: (opacity = 1) => `rgba(255, 153, 51, ${opacity})`, // Anuga saffron
+  labelColor: (opacity = 1) => `rgba(44, 62, 80, ${opacity})`, // Anuga primary text
   style: {
-    borderRadius: 16,
+    borderRadius: AnugaBorderRadius.lg,
+    paddingRight: 0,
   },
   propsForDots: {
     r: '6',
     strokeWidth: '2',
-    stroke: '#2196f3',
+    stroke: AnugaColors.saffron,
   },
+  barPercentage: 0.7,
+  fillShadowGradient: AnugaColors.saffron,
+  fillShadowGradientOpacity: 1,
 };
 
-// Category colors for pie chart
-const categoryColors = [
-  '#FF6384', // Pink
-  '#36A2EB', // Blue
-  '#FFCE56', // Yellow
-  '#4BC0C0', // Teal
-  '#9966FF', // Purple
-  '#FF9F40', // Orange
-  '#FF6384', // Pink (repeat)
-  '#C9CBCF'  // Gray
-];
-
-export const ExpensePieChart: React.FC<ExpenseChartProps> = ({ expensesByCategory, totalExpenses }) => {
-  // Prepare data for pie chart
-  const pieData = Object.entries(expensesByCategory).map(([category, amount], index) => ({
-    name: category,
-    population: amount,
-    color: categoryColors[index % categoryColors.length],
-    legendFontColor: '#333',
-    legendFontSize: 12,
-  }));
+// Pie Chart Component for Expenses by Category
+export const ExpensePieChart: React.FC<ExpenseChartProps> = ({ 
+  expensesByCategory, 
+  totalExpenses 
+}) => {
+  // Convert expense data to pie chart format
+  const pieData = Object.entries(expensesByCategory).map(([category, amount], index) => {
+    const colors = [
+      AnugaColors.saffron,
+      AnugaColors.indigo,
+      AnugaColors.terracotta,
+      AnugaColors.success,
+      AnugaColors.brass,
+      AnugaColors.crimson,
+    ];
+    
+    return {
+      name: category,
+      population: amount,
+      color: colors[index % colors.length],
+      legendFontColor: AnugaColors.primaryText,
+      legendFontSize: 12,
+    };
+  });
 
   if (pieData.length === 0) {
     return (
-      <Card style={styles.chartCard}>
-        <Card.Content>
-          <Title>कैटेगरी के अनुसार खर्च</Title>
-          <Text style={styles.noDataText}>कोई खर्च डेटा उपलब्ध नहीं</Text>
-        </Card.Content>
-      </Card>
+      <View style={styles.chartContainer}>
+        <Text style={styles.noDataText}>कोई खर्च डेटा उपलब्ध नहीं</Text>
+      </View>
     );
   }
 
   return (
-    <Card style={styles.chartCard}>
-      <Card.Content>
-        <Title>कैटेगरी के अनुसार खर्च</Title>
-        <Text style={styles.chartSubtitle}>कुल खर्च: ₹{totalExpenses.toFixed(0)}</Text>
-        
-        <View style={styles.chartContainer}>
-          <PieChart
-            data={pieData}
-            width={screenWidth - 80}
-            height={220}
-            chartConfig={chartConfig}
-            accessor="population"
-            backgroundColor="transparent"
-            paddingLeft="15"
-            absolute
-          />
-        </View>
-      </Card.Content>
-    </Card>
+    <View style={styles.chartContainer}>
+      <PieChart
+        data={pieData}
+        width={screenWidth - 60}
+        height={220}
+        chartConfig={chartConfig}
+        accessor="population"
+        backgroundColor="transparent"
+        paddingLeft="15"
+        absolute={false}
+      />
+    </View>
   );
 };
 
-export const ExpenseBarChart: React.FC<ExpenseChartProps> = ({ expensesByCategory }) => {
-  // Prepare data for bar chart
-  const categories = Object.keys(expensesByCategory);
-  const amounts = Object.values(expensesByCategory);
+// Bar Chart Component for Expenses by Category
+export const ExpenseBarChart: React.FC<ExpenseChartProps> = ({ 
+  expensesByCategory, 
+  totalExpenses 
+}) => {
+  const labels = Object.keys(expensesByCategory).slice(0, 6); // Limit to 6 categories
+  const data = Object.values(expensesByCategory).slice(0, 6);
 
-  if (categories.length === 0) {
+  if (data.length === 0) {
     return (
-      <Card style={styles.chartCard}>
-        <Card.Content>
-          <Title>खर्च बार चार्ट</Title>
-          <Text style={styles.noDataText}>कोई खर्च डेटा उपलब्ध नहीं</Text>
-        </Card.Content>
-      </Card>
+      <View style={styles.chartContainer}>
+        <Text style={styles.noDataText}>कोई खर्च डेटा उपलब्ध नहीं</Text>
+      </View>
     );
   }
 
   const barData = {
-    labels: categories.map(cat => cat.substring(0, 8)), // Truncate long labels
+    labels: labels.map(label => label.substring(0, 8)), // Truncate labels
     datasets: [
       {
-        data: amounts,
-        color: (opacity = 1) => `rgba(33, 150, 243, ${opacity})`,
+        data,
+        colors: labels.map((_, index) => {
+          const colors = [
+            () => AnugaColors.saffron,
+            () => AnugaColors.indigo,
+            () => AnugaColors.terracotta,
+            () => AnugaColors.success,
+            () => AnugaColors.brass,
+            () => AnugaColors.crimson,
+          ];
+          return colors[index % colors.length];
+        })
       },
     ],
   };
 
   return (
-    <Card style={styles.chartCard}>
-      <Card.Content>
-        <Title>कैटेगरी वार खर्च</Title>
-        
-        <View style={styles.chartContainer}>
-          <BarChart
-            data={barData}
-            width={screenWidth - 80}
-            height={220}
-            chartConfig={chartConfig}
-            yAxisLabel="₹"
-            yAxisSuffix=""
-            showValuesOnTopOfBars
-            fromZero
-          />
-        </View>
-      </Card.Content>
-    </Card>
+    <View style={styles.chartContainer}>
+      <BarChart
+        data={barData}
+        width={screenWidth - 60}
+        height={220}
+        yAxisLabel="₹"
+        yAxisSuffix=""
+        chartConfig={chartConfig}
+        verticalLabelRotation={30}
+        withCustomBarColorFromData={true}
+        flatColor={true}
+        showBarTops={false}
+      />
+    </View>
   );
 };
 
-export const ProfitLossChart: React.FC<ProfitChartProps> = ({ profit, totalRevenue, totalExpenses }) => {
-  // Create progress chart showing profit margin
-  const profitMargin = totalRevenue > 0 ? Math.abs(profit) / totalRevenue : 0;
-  const progressData = {
-    labels: ['प्रॉफिट मार्जिन'],
-    data: [Math.min(profitMargin, 1)], // Cap at 100%
-  };
-
+// Profit/Loss Chart Component
+export const ProfitLossChart: React.FC<ProfitChartProps> = ({ 
+  profit, 
+  totalRevenue, 
+  totalExpenses 
+}) => {
   const isProfit = profit >= 0;
 
-  return (
-    <Card style={[styles.chartCard, { backgroundColor: isProfit ? '#e8f5e8' : '#ffebee' }]}>
-      <Card.Content>
-        <Title style={{ color: isProfit ? '#2e7d32' : '#c62828' }}>
-          {isProfit ? '🎉 मुनाफा' : '⚠️ नुकसान'}
-        </Title>
-        
-        <View style={styles.profitContainer}>
-          <View style={styles.profitItem}>
-            <Text style={styles.profitLabel}>कुल आय</Text>
-            <Text style={styles.profitValue}>₹{totalRevenue.toFixed(0)}</Text>
-          </View>
-          
-          <View style={styles.profitItem}>
-            <Text style={styles.profitLabel}>कुल खर्च</Text>
-            <Text style={styles.profitValue}>₹{totalExpenses.toFixed(0)}</Text>
-          </View>
-          
-          <View style={styles.profitItem}>
-            <Text style={[styles.profitLabel, { fontWeight: 'bold' }]}>
-              {isProfit ? 'मुनाफा' : 'नुकसान'}
-            </Text>
-            <Text style={[
-              styles.profitValue, 
-              { 
-                color: isProfit ? '#2e7d32' : '#c62828',
-                fontWeight: 'bold',
-                fontSize: 20
-              }
-            ]}>
-              ₹{Math.abs(profit).toFixed(0)}
-            </Text>
-          </View>
-        </View>
+  // Create progress chart data
+  const progressData = {
+    labels: ['Revenue', 'Expenses', 'Profit'], 
+    data: [
+      totalRevenue > 0 ? Math.min(totalRevenue / Math.max(totalRevenue, totalExpenses, Math.abs(profit)), 1) : 0,
+      totalExpenses > 0 ? Math.min(totalExpenses / Math.max(totalRevenue, totalExpenses, Math.abs(profit)), 1) : 0,
+      Math.abs(profit) > 0 ? Math.min(Math.abs(profit) / Math.max(totalRevenue, totalExpenses, Math.abs(profit)), 1) : 0,
+    ],
+    colors: [
+      AnugaColors.success, // Revenue - green
+      AnugaColors.error,   // Expenses - red  
+      isProfit ? AnugaColors.saffron : AnugaColors.warning, // Profit - saffron/warning
+    ]
+  };
 
-        {totalRevenue > 0 && (
-          <View style={styles.chartContainer}>
-            <Text style={styles.chartSubtitle}>प्रॉफिट मार्जिन: {(profitMargin * 100).toFixed(1)}%</Text>
-            <ProgressChart
-              data={progressData}
-              width={screenWidth - 80}
-              height={120}
-              strokeWidth={16}
-              radius={32}
-              chartConfig={{
-                ...chartConfig,
-                color: (opacity = 1) => isProfit ? `rgba(46, 125, 50, ${opacity})` : `rgba(198, 40, 40, ${opacity})`,
-              }}
-              hideLegend
-            />
-          </View>
-        )}
-      </Card.Content>
-    </Card>
+  return (
+    <View style={styles.chartContainer}>
+      <View style={styles.profitSummary}>
+        <View style={styles.profitItem}>
+          <Text style={styles.profitLabel}>कुल आमदनी</Text>
+          <Text style={[styles.profitValue, { color: AnugaColors.success }]}>
+            ₹{totalRevenue.toFixed(2)}
+          </Text>
+        </View>
+        <View style={styles.profitItem}>
+          <Text style={styles.profitLabel}>कुल खर्च</Text>
+          <Text style={[styles.profitValue, { color: AnugaColors.error }]}>
+            ₹{totalExpenses.toFixed(2)}
+          </Text>
+        </View>
+        <View style={styles.profitItem}>
+          <Text style={styles.profitLabel}>{isProfit ? 'मुनाफा' : 'नुकसान'}</Text>
+          <Text style={[
+            styles.profitValue, 
+            { color: isProfit ? AnugaColors.saffron : AnugaColors.error }
+          ]}>
+            ₹{Math.abs(profit).toFixed(2)}
+          </Text>
+        </View>
+      </View>
+
+      <ProgressChart
+        data={progressData}
+        width={screenWidth - 60}
+        height={160}
+        strokeWidth={16}
+        radius={32}
+        chartConfig={chartConfig}
+        hideLegend={false}
+      />
+    </View>
   );
 };
 
-export const TrendChart: React.FC<TrendChartProps> = ({ data, labels, title }) => {
+// Trend Line Chart Component
+export const ExpenseTrendChart: React.FC<TrendChartProps> = ({ 
+  data, 
+  labels, 
+  title 
+}) => {
   if (data.length === 0) {
     return (
-      <Card style={styles.chartCard}>
-        <Card.Content>
-          <Title>{title}</Title>
-          <Text style={styles.noDataText}>कोई डेटा उपलब्ध नहीं</Text>
-        </Card.Content>
-      </Card>
+      <View style={styles.chartContainer}>
+        <Text style={styles.noDataText}>कोई ट्रेंड डेटा उपलब्ध नहीं</Text>
+      </View>
     );
   }
 
   const lineData = {
-    labels: labels.map(label => label.substring(0, 6)), // Truncate labels
+    labels: labels.slice(0, 7), // Limit to 7 points for readability
     datasets: [
       {
-        data: data,
-        color: (opacity = 1) => `rgba(33, 150, 243, ${opacity})`,
+        data: data.slice(0, 7),
+        color: (opacity = 1) => `rgba(255, 153, 51, ${opacity})`, // Saffron line
         strokeWidth: 2,
       },
     ],
   };
 
   return (
-    <Card style={styles.chartCard}>
-      <Card.Content>
-        <Title>{title}</Title>
-        
-        <View style={styles.chartContainer}>
-          <LineChart
-            data={lineData}
-            width={screenWidth - 80}
-            height={220}
-            chartConfig={chartConfig}
-            bezier
-            yAxisLabel="₹"
-            yAxisSuffix=""
-          />
-        </View>
-      </Card.Content>
-    </Card>
+    <View style={styles.chartContainer}>
+      <Title style={styles.chartTitle}>{title}</Title>
+      <LineChart
+        data={lineData}
+        width={screenWidth - 60}
+        height={220}
+        chartConfig={chartConfig}
+        bezier
+        style={styles.chartStyle}
+      />
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  chartCard: {
-    margin: 8,
-    marginVertical: 8,
-    elevation: 4,
-  },
   chartContainer: {
     alignItems: 'center',
-    marginVertical: 10,
+    paddingVertical: AnugaSpacing.base,
+    backgroundColor: AnugaColors.offWhite,
+    borderRadius: AnugaBorderRadius.lg,
+    margin: AnugaSpacing.xs,
   },
-  chartSubtitle: {
-    fontSize: 14,
-    color: '#666',
+  chartStyle: {
+    marginVertical: AnugaSpacing.xs,
+    borderRadius: AnugaBorderRadius.lg,
+  },
+  chartTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: AnugaSpacing.sm,
+    color: AnugaColors.primaryText,
     textAlign: 'center',
-    marginBottom: 8,
   },
   noDataText: {
-    textAlign: 'center',
-    color: '#999',
     fontSize: 16,
-    marginVertical: 20,
+    color: AnugaColors.secondaryText,
+    textAlign: 'center',
+    paddingVertical: AnugaSpacing['2xl'],
+    fontStyle: 'italic',
   },
-  profitContainer: {
+  profitSummary: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginVertical: 16,
-    flexWrap: 'wrap',
+    justifyContent: 'space-around',
+    marginBottom: AnugaSpacing.base,
+    width: '100%',
+    paddingHorizontal: AnugaSpacing.base,
   },
   profitItem: {
     alignItems: 'center',
-    minWidth: '30%',
-    marginVertical: 4,
+    flex: 1,
   },
   profitLabel: {
     fontSize: 12,
-    color: '#666',
+    color: AnugaColors.secondaryText,
     marginBottom: 4,
+    textAlign: 'center',
+    fontWeight: '500',
   },
   profitValue: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
+    fontWeight: '700',
+    textAlign: 'center',
   },
 });
 
-// Export all charts as default
-const ChartComponents = {
+export default {
   ExpensePieChart,
-  ExpenseBarChart,
+  ExpenseBarChart, 
   ProfitLossChart,
-  TrendChart,
+  ExpenseTrendChart,
 };
-
-export default ChartComponents;

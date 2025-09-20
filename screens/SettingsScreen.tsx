@@ -1,24 +1,24 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Alert, TextInput } from 'react-native';
 import { 
-  Card, 
   Title, 
   Paragraph, 
-  Button, 
   Text,
   Switch,
   List,
   Divider,
-  TextInput,
   Snackbar,
   Avatar,
   Chip
 } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { getTotalExpensesByCategory, getTotalProductValue } from '../services/firebase';
+import { AnugaCard, AnugaButton, StatusIndicator, ScreenHeader } from '../components/AnugaUI';
+import { AnugaColors, AnugaSpacing, AnugaBorderRadius, AnugaShadows, DevanagariStyles } from '../config/theme';
 
 const SettingsScreen: React.FC = () => {
-  const { user, userProfile, signInAnonymously, signInWithGoogle, signOut, updateUserProfile } = useFirebase();
+  const { user, userProfile, signOut, updateUserProfile } = useFirebase();
   const [darkMode, setDarkMode] = useState(false);
   const [notifications, setNotifications] = useState(true);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
@@ -35,19 +35,19 @@ const SettingsScreen: React.FC = () => {
 
   const handleSignOut = async () => {
     Alert.alert(
-      'Sign Out',
-      'Are you sure you want to sign out?',
+      'साइन आउट',
+      'क्या आप वाकई साइन आउट करना चाहते हैं?',
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: 'रद्द करें', style: 'cancel' },
         {
-          text: 'Sign Out',
+          text: 'साइन आउट',
           style: 'destructive',
           onPress: async () => {
             try {
               await signOut();
-              showSnackbar('Signed out successfully');
+              showSnackbar('सफलतापूर्वक साइन आउट हो गए');
             } catch (error) {
-              showSnackbar('Error signing out');
+              showSnackbar('साइन आउट करने में समस्या');
             }
           },
         },
@@ -56,32 +56,16 @@ const SettingsScreen: React.FC = () => {
   };
 
   const handleSignInWithGoogle = async () => {
-    try {
-      setLoading(true);
-      await signInWithGoogle();
-      showSnackbar('Signed in successfully');
-    } catch (error) {
-      showSnackbar('Google Sign-In is in development mode');
-    } finally {
-      setLoading(false);
-    }
+    showSnackbar('Google साइन इन - डेमो मोड (विकास में)');
   };
 
   const handleSignInAnonymously = async () => {
-    try {
-      setLoading(true);
-      await signInAnonymously();
-      showSnackbar('Signed in successfully');
-    } catch (error) {
-      showSnackbar('Error signing in');
-    } finally {
-      setLoading(false);
-    }
+    showSnackbar('गेस्ट साइन इन - डेमो मोड (विकास में)');
   };
 
   const saveProfile = async () => {
     if (!user || !userProfile) {
-      showSnackbar('Please sign in first');
+      showSnackbar('कृपया पहले साइन इन करें');
       return;
     }
 
@@ -91,9 +75,9 @@ const SettingsScreen: React.FC = () => {
         name: userName || userProfile.name,
         phone: userPhone || undefined,
       });
-      showSnackbar('Profile updated successfully');
+      showSnackbar('प्रोफ़ाइल सफलतापूर्वक अपडेट हो गई');
     } catch (error) {
-      showSnackbar('Error updating profile');
+      showSnackbar('प्रोफ़ाइल अपडेट करने में समस्या');
     } finally {
       setLoading(false);
     }
@@ -101,7 +85,7 @@ const SettingsScreen: React.FC = () => {
 
   const testFirestoreOperations = async () => {
     if (!user) {
-      showSnackbar('Please sign in first');
+      showSnackbar('कृपया पहले साइन इन करें');
       return;
     }
 
@@ -113,9 +97,9 @@ const SettingsScreen: React.FC = () => {
       ]);
       
       const totalExpenses = Object.values(expenseCategories).reduce((sum, amount) => sum + amount, 0);
-      showSnackbar(`Total Expenses: $${totalExpenses.toFixed(2)}, Product Value: $${productValue.toFixed(2)}`);
+      showSnackbar(`कुल खर्च: ₹${totalExpenses.toFixed(2)}, प्रोडक्ट वैल्यू: ₹${productValue.toFixed(2)}`);
     } catch (error) {
-      showSnackbar('Error fetching Firestore data');
+      showSnackbar('Firestore डेटा लाने में समस्या');
     } finally {
       setLoading(false);
     }
@@ -123,17 +107,17 @@ const SettingsScreen: React.FC = () => {
 
   const clearData = () => {
     Alert.alert(
-      'Clear Profile Data',
-      'This will clear your local profile data. Your Firebase data will remain intact.',
+      'प्रोफ़ाइल डेटा साफ़ करें',
+      'यह आपका लोकल प्रोफ़ाइल डेटा साफ़ कर देगा। आपका Firebase डेटा सुरक्षित रहेगा।',
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: 'रद्द करें', style: 'cancel' },
         {
-          text: 'Clear',
+          text: 'साफ़ करें',
           style: 'destructive',
           onPress: () => {
             setUserName('');
             setUserPhone('');
-            showSnackbar('Local data cleared');
+            showSnackbar('लोकल डेटा साफ़ कर दिया गया');
           },
         },
       ]
@@ -141,346 +125,376 @@ const SettingsScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.container}>
-      {/* User Profile Card */}
-      {user && userProfile && (
-        <Card style={styles.card}>
-          <Card.Content>
+    <LinearGradient
+      colors={[AnugaColors.cream, AnugaColors.sandalwood]}
+      style={styles.container}
+    >
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <ScreenHeader 
+          title="सेटिंग्स ⚙️"
+          subtitle="खाता और ऐप सेटिंग्स"
+          variant="gradient"
+        />
+
+        {/* User Profile Section */}
+        {user && userProfile && (
+          <AnugaCard 
+            headerTitle="उपयोगकर्ता प्रोफ़ाइल 👤"
+            variant="default"
+            style={styles.sectionCard}
+          >
             <View style={styles.profileHeader}>
               <Avatar.Text 
                 size={60} 
                 label={userProfile.name.charAt(0)} 
+                style={{ backgroundColor: AnugaColors.saffron }}
               />
               <View style={styles.profileInfo}>
-                <Title>{userProfile.name}</Title>
-                <Paragraph>{userProfile.email || 'No email'}</Paragraph>
-                <View style={styles.chipContainer}>
-                  <Chip icon="account" mode="outlined">
-                    {user.isAnonymous ? 'Anonymous' : 'Google User'}
-                  </Chip>
-                </View>
+                <Title style={styles.profileName}>{userProfile.name}</Title>
+                <Text style={styles.profileEmail}>{userProfile.email || 'कोई ईमेल नहीं'}</Text>
+                <Chip 
+                  icon="account" 
+                  mode="outlined"
+                  style={styles.userTypeChip}
+                  textStyle={[DevanagariStyles, { fontSize: 12 }]}
+                >
+                  {user.isAnonymous ? 'गुमनाम' : 'Google यूज़र'}
+                </Chip>
               </View>
             </View>
             
-            <TextInput
-              label="Display Name"
-              value={userName}
-              onChangeText={setUserName}
-              mode="outlined"
-              style={styles.textInput}
-              placeholder={userProfile.name}
-            />
+            <View style={styles.inputContainer}>
+              <Text style={[styles.inputLabel, DevanagariStyles]}>नाम</Text>
+              <TextInput
+                value={userName}
+                onChangeText={setUserName}
+                style={styles.textInput}
+                placeholder={userProfile.name}
+                placeholderTextColor={AnugaColors.mutedText}
+              />
+            </View>
             
-            <TextInput
-              label="Phone Number"
-              value={userPhone}
-              onChangeText={setUserPhone}
-              mode="outlined"
-              style={styles.textInput}
-              placeholder="Enter phone number"
-              keyboardType="phone-pad"
-            />
+            <View style={styles.inputContainer}>
+              <Text style={[styles.inputLabel, DevanagariStyles]}>फ़ोन नंबर</Text>
+              <TextInput
+                value={userPhone}
+                onChangeText={setUserPhone}
+                style={styles.textInput}
+                placeholder="फ़ोन नंबर दर्ज करें"
+                keyboardType="phone-pad"
+                placeholderTextColor={AnugaColors.mutedText}
+              />
+            </View>
             
-            <Button 
-              mode="contained" 
+            <AnugaButton 
+              title="प्रोफ़ाइल सेव करें"
               onPress={saveProfile}
-              style={styles.button}
               loading={loading}
-              icon="content-save"
-            >
-              Save Profile
-            </Button>
-          </Card.Content>
-        </Card>
-      )}
+              disabled={loading}
+              variant="primary"
+              size="medium"
+              icon="💾"
+              style={styles.saveButton}
+            />
+          </AnugaCard>
+        )}
 
-      {/* Authentication Card */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Authentication</Title>
-          <Paragraph>
-            {user 
-              ? `Signed in as: ${user.isAnonymous ? 'Anonymous User' : userProfile?.name || 'User'}` 
-              : 'Not signed in'
-            }
-          </Paragraph>
-          
-          <View style={styles.buttonContainer}>
-            {user ? (
-              <Button 
-                mode="outlined" 
-                onPress={handleSignOut}
-                icon="logout"
-                style={styles.button}
-              >
-                Sign Out
-              </Button>
-            ) : (
-              <>
-                <Button 
-                  mode="contained" 
-                  onPress={handleSignInWithGoogle}
-                  icon="google"
-                  style={styles.button}
-                  loading={loading}
-                >
-                  Sign in with Google
-                </Button>
-                
-                <Button 
-                  mode="outlined" 
-                  onPress={handleSignInAnonymously}
-                  icon="account"
-                  style={styles.button}
-                  loading={loading}
-                >
-                  Continue as Guest
-                </Button>
-              </>
-            )}
+        {/* App Settings */}
+        <AnugaCard 
+          headerTitle="ऐप सेटिंग्स 📱"
+          variant="accent"
+          style={styles.sectionCard}
+        >
+          <View style={styles.settingItem}>
+            <View style={styles.settingInfo}>
+              <Text style={[styles.settingTitle, DevanagariStyles]}>डार्क मोड</Text>
+              <Text style={[styles.settingDescription, DevanagariStyles]}>रात के समय उपयोग के लिए</Text>
+            </View>
+            <Switch
+              value={darkMode}
+              onValueChange={setDarkMode}
+              thumbColor={darkMode ? AnugaColors.saffron : AnugaColors.mutedText}
+              trackColor={{ false: AnugaColors.linen, true: AnugaColors.sandalwood }}
+            />
           </View>
-        </Card.Content>
-      </Card>
 
-      {/* App Settings */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>App Settings</Title>
-          
-          <List.Item
-            title="Dark Mode"
-            description="Enable dark theme"
-            left={props => <List.Icon {...props} icon="theme-light-dark" />}
-            right={() => (
-              <Switch
-                value={darkMode}
-                onValueChange={setDarkMode}
-              />
-            )}
-          />
-          
-          <Divider />
-          
-          <List.Item
-            title="Notifications"
-            description="Receive app notifications"
-            left={props => <List.Icon {...props} icon="bell" />}
-            right={() => (
-              <Switch
-                value={notifications}
-                onValueChange={setNotifications}
-              />
-            )}
-          />
-          
-          <Divider />
-          
-          <List.Item
-            title="Voice Features"
-            description="Enable voice recognition and speech"
-            left={props => <List.Icon {...props} icon="microphone" />}
-            right={() => (
-              <Switch
-                value={voiceEnabled}
-                onValueChange={setVoiceEnabled}
-              />
-            )}
-          />
-        </Card.Content>
-      </Card>
-
-      {/* Firebase Testing */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Firebase Integration 🔥</Title>
-          <Paragraph>
-            Test your Firebase Firestore integration and data operations.
-          </Paragraph>
-          
-          <View style={styles.featureList}>
-            <Text style={styles.featureItem}>✅ User Authentication (Anonymous/Google)</Text>
-            <Text style={styles.featureItem}>✅ User Profile Management</Text>
-            <Text style={styles.featureItem}>✅ Expenses Collection</Text>
-            <Text style={styles.featureItem}>✅ Products Collection</Text>
-            <Text style={styles.featureItem}>✅ Real-time Data Sync</Text>
+          <View style={styles.settingItem}>
+            <View style={styles.settingInfo}>
+              <Text style={[styles.settingTitle, DevanagariStyles]}>नोटिफिकेशन</Text>
+              <Text style={[styles.settingDescription, DevanagariStyles]}>ऐप अलर्ट और अपडेट</Text>
+            </View>
+            <Switch
+              value={notifications}
+              onValueChange={setNotifications}
+              thumbColor={notifications ? AnugaColors.saffron : AnugaColors.mutedText}
+              trackColor={{ false: AnugaColors.linen, true: AnugaColors.sandalwood }}
+            />
           </View>
-          
-          <Button 
-            mode="contained" 
-            onPress={testFirestoreOperations}
-            icon="database"
-            style={styles.button}
-            loading={loading}
-            disabled={!user}
-          >
-            Test Firestore Operations
-          </Button>
-        </Card.Content>
-      </Card>
 
-      {/* Configuration Guide */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Firebase Setup Guide</Title>
-          <Paragraph style={styles.configText}>
-            To connect to your Firebase project:
-          </Paragraph>
-          <Text style={styles.stepText}>
-            1. Go to Firebase Console → Project Settings
-          </Text>
-          <Text style={styles.stepText}>
-            2. Copy your web app configuration
-          </Text>
-          <Text style={styles.stepText}>
-            3. Replace values in config/firebase.ts
-          </Text>
-          <Text style={styles.stepText}>
-            4. Enable Authentication & Firestore in Firebase Console
-          </Text>
-          <Text style={styles.stepText}>
-            5. Set up Google OAuth (optional) for full Google Sign-In
-          </Text>
-        </Card.Content>
-      </Card>
-
-      {/* Collections Info */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Firestore Collections</Title>
-          <View style={styles.collectionInfo}>
-            <Text style={styles.collectionItem}>
-              📁 <Text style={styles.collectionName}>users</Text> - User profiles and settings
-            </Text>
-            <Text style={styles.collectionItem}>
-              💳 <Text style={styles.collectionName}>expenses</Text> - Financial expense records
-            </Text>
-            <Text style={styles.collectionItem}>
-              📦 <Text style={styles.collectionName}>products</Text> - Product inventory management
-            </Text>
+          <View style={styles.settingItem}>
+            <View style={styles.settingInfo}>
+              <Text style={[styles.settingTitle, DevanagariStyles]}>आवाज़ सहायक</Text>
+              <Text style={[styles.settingDescription, DevanagariStyles]}>बोलकर कमांड दें</Text>
+            </View>
+            <Switch
+              value={voiceEnabled}
+              onValueChange={setVoiceEnabled}
+              thumbColor={voiceEnabled ? AnugaColors.saffron : AnugaColors.mutedText}
+              trackColor={{ false: AnugaColors.linen, true: AnugaColors.sandalwood }}
+            />
           </View>
-        </Card.Content>
-      </Card>
+        </AnugaCard>
 
-      {/* Actions */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Actions</Title>
-          
-          <View style={styles.buttonContainer}>
-            <Button 
-              mode="outlined" 
+        {/* Data Management */}
+        <AnugaCard 
+          headerTitle="डेटा प्रबंधन 📊"
+          variant="minimal"
+          style={styles.sectionCard}
+        >
+          <View style={styles.buttonGroup}>
+            <AnugaButton 
+              title="Firestore डेटा टेस्ट"
+              onPress={testFirestoreOperations}
+              loading={loading}
+              disabled={loading || !user}
+              variant="secondary"
+              size="medium"
+              icon="🔍"
+              style={styles.actionButton}
+            />
+            
+            <AnugaButton 
+              title="लोकल डेटा साफ़ करें"
               onPress={clearData}
-              icon="delete"
-              style={[styles.button, styles.clearButton]}
-            >
-              Clear Local Data
-            </Button>
+              variant="outline"
+              size="medium"
+              icon="🗑️"
+              style={styles.actionButton}
+            />
           </View>
-        </Card.Content>
-      </Card>
+        </AnugaCard>
 
-      {/* About */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>About</Title>
-          <Paragraph>
-            Anuga - Finance & Voice Assistant v2.0.0
-          </Paragraph>
-          <Paragraph style={styles.aboutText}>
-            Built with Expo, React Native Paper, Firebase Auth & Firestore, and Voice features.
-          </Paragraph>
-          
-          <Text style={styles.techStack}>
-            Tech Stack: React Native • Expo • TypeScript • Firebase • Google Auth • Firestore • React Native Paper • Voice Recognition
-          </Text>
-        </Card.Content>
-      </Card>
+        {/* Authentication Options */}
+        {!user && (
+          <AnugaCard 
+            headerTitle="साइन इन विकल्प 🔐"
+            variant="accent"
+            style={styles.sectionCard}
+          >
+            <View style={styles.buttonGroup}>
+              <AnugaButton 
+                title="Google से साइन इन"
+                onPress={handleSignInWithGoogle}
+                loading={loading}
+                disabled={loading}
+                variant="primary"
+                size="medium"
+                icon="🔗"
+                style={styles.actionButton}
+              />
+              
+              <AnugaButton 
+                title="गुमनाम साइन इन"
+                onPress={handleSignInAnonymously}
+                loading={loading}
+                disabled={loading}
+                variant="outline"
+                size="medium"
+                icon="👤"
+                style={styles.actionButton}
+              />
+            </View>
+          </AnugaCard>
+        )}
+
+        {/* Sign Out */}
+        {user && (
+          <AnugaCard 
+            headerTitle="खाता 👋"
+            variant="default"
+            style={styles.sectionCard}
+          >
+            <AnugaButton 
+              title="साइन आउट"
+              onPress={handleSignOut}
+              variant="outline"
+              size="large"
+              icon="🚪"
+              fullWidth
+              style={styles.signOutButton}
+            />
+          </AnugaCard>
+        )}
+
+        {/* App Info */}
+        <AnugaCard 
+          headerTitle="ऐप जानकारी ℹ️"
+          variant="minimal"
+          style={styles.sectionCard}
+        >
+          <View style={styles.appInfo}>
+            <Text style={[styles.appInfoText, DevanagariStyles]}>🏺 Anuga - कारीगरों का डिजिटल सहायक</Text>
+            <Text style={[styles.appInfoText, DevanagariStyles]}>📱 Version: 1.0.0 (Demo)</Text>
+            <Text style={[styles.appInfoText, DevanagariStyles]}>🛠️ बनाया गया React Native और Firebase के साथ</Text>
+            <Text style={[styles.appInfoText, DevanagariStyles]}>💝 भारतीय कारीगरों के लिए बनाया गया</Text>
+          </View>
+        </AnugaCard>
+
+        <View style={styles.bottomPadding} />
+      </ScrollView>
 
       <Snackbar
         visible={snackbarVisible}
         onDismiss={() => setSnackbarVisible(false)}
         duration={3000}
+        style={styles.snackbar}
       >
         {snackbarMessage}
       </Snackbar>
-    </ScrollView>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
-    padding: 16,
   },
-  card: {
-    marginBottom: 16,
-    elevation: 4,
+  scrollView: {
+    flex: 1,
   },
+  
+  // Section Cards
+  sectionCard: {
+    marginHorizontal: AnugaSpacing.base,
+    marginBottom: AnugaSpacing.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderRadius: AnugaBorderRadius.lg,
+  },
+  
+  // Profile Section
   profileHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: AnugaSpacing.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    padding: AnugaSpacing.base,
+    borderRadius: AnugaBorderRadius.lg,
   },
   profileInfo: {
-    marginLeft: 16,
+    marginLeft: AnugaSpacing.base,
     flex: 1,
   },
-  chipContainer: {
-    marginTop: 8,
+  profileName: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: AnugaColors.primaryText,
+    marginBottom: AnugaSpacing.xs,
+    lineHeight: 24,
+    includeFontPadding: false,
+    textAlign: 'left',
   },
-  buttonContainer: {
-    marginTop: 16,
+  profileEmail: {
+    fontSize: 16,
+    color: AnugaColors.secondaryText,
+    marginBottom: AnugaSpacing.sm,
+    lineHeight: 20,
+    includeFontPadding: false,
   },
-  button: {
-    marginVertical: 4,
+  userTypeChip: {
+    alignSelf: 'flex-start',
+    backgroundColor: AnugaColors.linen,
+    borderColor: AnugaColors.saffron,
   },
-  clearButton: {
-    borderColor: '#f44336',
+  
+  // Input styles
+  inputContainer: {
+    marginVertical: AnugaSpacing.base,
+  },
+  inputLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: AnugaSpacing.sm,
+    color: AnugaColors.primaryText,
   },
   textInput: {
-    marginVertical: 8,
+    borderWidth: 2,
+    borderColor: AnugaColors.mutedText,
+    borderRadius: AnugaBorderRadius.lg,
+    padding: AnugaSpacing.base,
+    fontSize: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    color: AnugaColors.primaryText,
+    lineHeight: 22,
+    includeFontPadding: false,
+    ...AnugaShadows.sm,
   },
-  configText: {
-    marginBottom: 8,
-    fontWeight: '500',
+  saveButton: {
+    marginTop: AnugaSpacing.base,
   },
-  stepText: {
+  
+  // Settings Items
+  settingItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: AnugaSpacing.base,
+    borderBottomWidth: 1,
+    borderBottomColor: AnugaColors.mutedText,
+    marginBottom: AnugaSpacing.sm,
+  },
+  settingInfo: {
+    flex: 1,
+    marginRight: AnugaSpacing.base,
+  },
+  settingTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: AnugaColors.primaryText,
+    marginBottom: 2,
+  },
+  settingDescription: {
     fontSize: 14,
-    marginVertical: 2,
-    paddingLeft: 8,
-    color: '#666',
+    color: AnugaColors.secondaryText,
   },
-  featureList: {
-    marginVertical: 12,
+  
+  // Button Groups
+  buttonGroup: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: AnugaSpacing.sm,
   },
-  featureItem: {
+  actionButton: {
+    flex: 1,
+    minWidth: '45%',
+  },
+  signOutButton: {
+    borderColor: AnugaColors.error,
+  },
+  
+  // App Info
+  appInfo: {
+    alignItems: 'center',
+    paddingVertical: AnugaSpacing.sm,
+  },
+  appInfoText: {
     fontSize: 14,
-    marginVertical: 2,
-    paddingLeft: 8,
+    color: AnugaColors.primaryText,
+    textAlign: 'center',
+    marginVertical: AnugaSpacing.xs,
+    lineHeight: 22, // Increased for better Hindi text rendering
+    paddingVertical: 2,
+    includeFontPadding: false,
   },
-  collectionInfo: {
-    marginVertical: 8,
+  
+  // Bottom padding and snackbar
+  bottomPadding: {
+    height: AnugaSpacing['3xl'],
   },
-  collectionItem: {
-    fontSize: 14,
-    marginVertical: 4,
-    paddingLeft: 8,
-  },
-  collectionName: {
-    fontWeight: 'bold',
-    color: '#6200EE',
-  },
-  aboutText: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 8,
-  },
-  techStack: {
-    fontSize: 12,
-    color: '#999',
-    marginTop: 12,
-    fontStyle: 'italic',
+  snackbar: {
+    backgroundColor: AnugaColors.charcoal,
+    marginBottom: AnugaSpacing.xl,
   },
 });
 
