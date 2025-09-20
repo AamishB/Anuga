@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, Alert, TextInput, Linking } from 'react-native';
 import { 
-  Card, 
   Title, 
   Paragraph, 
-  Button, 
   Text,
   ActivityIndicator,
   Surface,
@@ -13,9 +11,12 @@ import {
   Chip,
   Snackbar
 } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { addProduct } from '../services/firebase';
 import dialogflowService from '../services/dialogflow';
+import { AnugaCard, AnugaButton, StatusIndicator, ScreenHeader } from '../components/AnugaUI';
+import { AnugaColors, AnugaSpacing, AnugaBorderRadius, AnugaShadows, DevanagariStyles } from '../config/theme';
 
 interface ProductForm {
   name: string;
@@ -59,8 +60,8 @@ const DigitalDukaanScreen: React.FC = () => {
   });
 
   const categories = [
-    'Electronics', 'Clothing', 'Home & Garden', 'Books', 'Sports', 
-    'Beauty', 'Toys', 'Food', 'Jewelry', 'Other'
+    'इलेक्ट्रॉनिक्स', 'कपड़े', 'घर और बगीचा', 'किताबें', 'खेल', 
+    'सौंदर्य', 'खिलौने', 'खाना', 'ज्वेलरी', 'अन्य'
   ];
 
   const showSnackbar = (message: string) => {
@@ -213,50 +214,52 @@ const DigitalDukaanScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      <Card style={styles.headerCard}>
-        <Card.Content>
-          <Title style={styles.headerTitle}>🏪 Digital Dukaan</Title>
-          <Paragraph style={styles.headerSubtitle}>
-            अपना ऑनलाइन व्यापार शुरू करें
-          </Paragraph>
-        </Card.Content>
-      </Card>
+    <LinearGradient
+      colors={[AnugaColors.cream, AnugaColors.sandalwood]}
+      style={styles.container}
+    >
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <ScreenHeader 
+          title="डिजिटल दुकान 🏪"
+          subtitle="अपना ऑनलाइन व्यापार शुरू करें"
+          variant="gradient"
+        />
 
-      {/* Product Entry Form */}
-      <Card style={styles.formCard}>
-        <Card.Content>
-          <Title>नया प्रोडक्ट जोड़ें</Title>
-          
+        {/* Product Entry Form */}
+        <AnugaCard 
+          headerTitle="नया प्रोडक्ट जोड़ें ➕"
+          variant="default"
+          style={styles.sectionCard}
+        >
           {/* Product Name */}
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>प्रोडक्ट नाम *</Text>
+            <Text style={[styles.inputLabel, DevanagariStyles]}>प्रोडक्ट नाम *</Text>
             <TextInput
               style={styles.textInput}
               value={product.name}
               onChangeText={(text) => handleInputChange('name', text)}
-              placeholder="जैसे: Smartphone, T-Shirt, Book..."
-              placeholderTextColor="#999"
+              placeholder="जैसे: साड़ी, जूते, मोबाइल..."
+              placeholderTextColor={AnugaColors.mutedText}
             />
           </View>
 
           {/* Price */}
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>कीमत (₹) *</Text>
+            <Text style={[styles.inputLabel, DevanagariStyles]}>कीमत (₹) *</Text>
             <TextInput
               style={styles.textInput}
               value={product.price}
               onChangeText={(text) => handleInputChange('price', text)}
               placeholder="1000"
               keyboardType="numeric"
-              placeholderTextColor="#999"
+              placeholderTextColor={AnugaColors.mutedText}
             />
           </View>
 
           {/* Category */}
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>कैटेगरी</Text>
+            <Text style={[styles.inputLabel, DevanagariStyles]}>कैटेगरी</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.categoryContainer}>
                 {categories.map((category) => (
@@ -265,7 +268,14 @@ const DigitalDukaanScreen: React.FC = () => {
                     mode={product.category === category ? 'flat' : 'outlined'}
                     selected={product.category === category}
                     onPress={() => handleInputChange('category', category)}
-                    style={styles.categoryChip}
+                    style={[
+                      styles.categoryChip, 
+                      { 
+                        backgroundColor: product.category === category ? AnugaColors.saffron : AnugaColors.linen,
+                        borderColor: AnugaColors.saffron 
+                      }
+                    ]}
+                    textStyle={[DevanagariStyles, { fontSize: 12 }]}
                   >
                     {category}
                   </Chip>
@@ -277,17 +287,16 @@ const DigitalDukaanScreen: React.FC = () => {
           {/* Description */}
           <View style={styles.inputContainer}>
             <View style={styles.descriptionHeader}>
-              <Text style={styles.inputLabel}>प्रोडक्ट डिस्क्रिप्शन</Text>
-              <Button
-                mode="outlined"
+              <Text style={[styles.inputLabel, DevanagariStyles]}>प्रोडक्ट डिस्क्रिप्शन</Text>
+              <AnugaButton
+                title="AI जेनरेट करें"
                 onPress={generateProductDescription}
                 loading={generatingDescription}
                 disabled={!product.name || generatingDescription}
-                compact
-                icon="auto-fix"
-              >
-                AI Generate
-              </Button>
+                variant="outline"
+                size="small"
+                icon="🤖"
+              />
             </View>
             <TextInput
               style={[styles.textInput, styles.multilineInput]}
@@ -296,157 +305,176 @@ const DigitalDukaanScreen: React.FC = () => {
               placeholder="प्रोडक्ट का विस्तृत विवरण..."
               multiline
               numberOfLines={4}
-              placeholderTextColor="#999"
+              placeholderTextColor={AnugaColors.mutedText}
             />
           </View>
 
           {/* Weight for Shipping */}
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>वजन (kg) - शिपिंग के लिए</Text>
+            <Text style={[styles.inputLabel, DevanagariStyles]}>वजन (kg) - शिपिंग के लिए</Text>
             <TextInput
               style={styles.textInput}
               value={product.weight}
               onChangeText={(text) => handleInputChange('weight', text)}
               placeholder="0.5"
               keyboardType="numeric"
-              placeholderTextColor="#999"
+              placeholderTextColor={AnugaColors.mutedText}
             />
           </View>
 
           {/* Save Product Button */}
-          <Button
-            mode="contained"
+          <AnugaButton
+            title="प्रोडक्ट सेव करें"
             onPress={saveProduct}
             loading={loading}
             disabled={loading || !product.name || !product.price}
+            variant="primary"
+            size="large"
+            icon="💾"
+            fullWidth
             style={styles.saveButton}
-            icon="content-save"
-          >
-            प्रोडक्ट सेव करें
-          </Button>
-        </Card.Content>
-      </Card>
+          />
+        </AnugaCard>
 
-      {/* Multi-Platform Integration */}
-      <Card style={styles.platformCard}>
-        <Card.Content>
-          <Title>प्लेटफॉर्म इंटीग्रेशन</Title>
-          <Paragraph style={styles.platformSubtitle}>
+        {/* Multi-Platform Integration */}
+        <AnugaCard 
+          headerTitle="प्लेटफॉर्म इंटीग्रेशन 🌐"
+          variant="accent"
+          style={styles.sectionCard}
+        >
+          <Paragraph style={[styles.platformSubtitle, DevanagariStyles]}>
             अपने प्रोडक्ट्स को मल्टिपल प्लेटफॉर्म पर बेचें
           </Paragraph>
 
           <View style={styles.platformGrid}>
             <Surface style={styles.platformButton} elevation={2}>
-              <IconButton
-                icon="shopping"
-                size={40}
-                iconColor="#FF9900"
-                onPress={() => handlePlatformIntegration('Amazon')}
-              />
+              <Text style={styles.platformIcon}>🛒</Text>
               <Text style={styles.platformText}>Amazon</Text>
-              <Chip mode="outlined" compact>Demo</Chip>
+              <AnugaButton
+                title="Demo"
+                onPress={() => handlePlatformIntegration('Amazon')}
+                variant="outline"
+                size="small"
+              />
             </Surface>
 
             <Surface style={styles.platformButton} elevation={2}>
-              <IconButton
-                icon="cart"
-                size={40}
-                iconColor="#047BD1"
-                onPress={() => handlePlatformIntegration('Flipkart')}
-              />
+              <Text style={styles.platformIcon}>🛍️</Text>
               <Text style={styles.platformText}>Flipkart</Text>
-              <Chip mode="outlined" compact>Demo</Chip>
+              <AnugaButton
+                title="Demo"
+                onPress={() => handlePlatformIntegration('Flipkart')}
+                variant="outline"
+                size="small"
+              />
             </Surface>
 
             <Surface style={styles.platformButton} elevation={2}>
-              <IconButton
-                icon="heart"
-                size={40}
-                iconColor="#D5641C"
-                onPress={() => handlePlatformIntegration('Etsy')}
-              />
+              <Text style={styles.platformIcon}>🎨</Text>
               <Text style={styles.platformText}>Etsy</Text>
-              <Chip mode="outlined" compact>Demo</Chip>
+              <AnugaButton
+                title="Demo"
+                onPress={() => handlePlatformIntegration('Etsy')}
+                variant="outline"
+                size="small"
+              />
+            </Surface>
+
+            <Surface style={styles.platformButton} elevation={2}>
+              <Text style={styles.platformIcon}>📸</Text>
+              <Text style={styles.platformText}>Instagram</Text>
+              <AnugaButton
+                title="Demo"
+                onPress={() => handlePlatformIntegration('Instagram')}
+                variant="outline"
+                size="small"
+              />
             </Surface>
           </View>
-        </Card.Content>
-      </Card>
+        </AnugaCard>
 
-      {/* Shipping Calculator */}
-      <Card style={styles.shippingCard}>
-        <Card.Content>
-          <Title>शिपिंग कॉस्ट कैलकुलेटर</Title>
-          <Paragraph style={styles.shippingSubtitle}>
+        {/* Shipping Calculator */}
+        <AnugaCard 
+          headerTitle="शिपिंग कॉस्ट कैलकुलेटर 📦"
+          variant="minimal"
+          style={styles.sectionCard}
+        >
+          <Paragraph style={[styles.shippingSubtitle, DevanagariStyles]}>
             वजन और पिन कोड के अनुसार शिपिंग चार्ज
           </Paragraph>
 
           <View style={styles.shippingInputs}>
             <View style={styles.shippingInputGroup}>
-              <Text style={styles.inputLabel}>वजन (kg)</Text>
+              <Text style={[styles.inputLabel, DevanagariStyles]}>वजन (kg)</Text>
               <TextInput
                 style={styles.shippingInput}
                 value={shippingData.weight.toString()}
                 onChangeText={(text) => setShippingData(prev => ({ ...prev, weight: parseFloat(text) || 0 }))}
                 placeholder="1.0"
                 keyboardType="numeric"
-                placeholderTextColor="#999"
+                placeholderTextColor={AnugaColors.mutedText}
               />
             </View>
 
             <View style={styles.shippingInputGroup}>
-              <Text style={styles.inputLabel}>पिन कोड</Text>
+              <Text style={[styles.inputLabel, DevanagariStyles]}>पिन कोड</Text>
               <TextInput
                 style={styles.shippingInput}
                 value={shippingData.pinCode}
                 onChangeText={(text) => setShippingData(prev => ({ ...prev, pinCode: text }))}
                 placeholder="110001"
                 keyboardType="numeric"
-                placeholderTextColor="#999"
+                placeholderTextColor={AnugaColors.mutedText}
                 maxLength={6}
               />
             </View>
           </View>
 
-          <Button
-            mode="contained"
+          <AnugaButton
+            title="शिपिंग कॉस्ट कैलकुलेट करें"
             onPress={calculateShipping}
+            variant="secondary"
+            size="medium"
+            icon="🧮"
+            fullWidth
             style={styles.calculateButton}
-            icon="calculator"
-          >
-            शिपिंग कॉस्ट कैलकुलेट करें
-          </Button>
+          />
 
           {shippingData.cost > 0 && (
             <Surface style={styles.shippingResult}>
               <View style={styles.shippingResultRow}>
-                <Text style={styles.shippingResultLabel}>शिपिंग चार्ज:</Text>
+                <Text style={[styles.shippingResultLabel, DevanagariStyles]}>शिपिंग चार्ज:</Text>
                 <Text style={styles.shippingResultValue}>₹{shippingData.cost}</Text>
               </View>
               <View style={styles.shippingResultRow}>
-                <Text style={styles.shippingResultLabel}>डिलिवरी टाइम:</Text>
-                <Text style={styles.shippingResultValue}>{shippingData.deliveryDays}</Text>
+                <Text style={[styles.shippingResultLabel, DevanagariStyles]}>डिलिवरी टाइम:</Text>
+                <Text style={[styles.shippingResultValue, DevanagariStyles]}>{shippingData.deliveryDays}</Text>
               </View>
-              <Text style={styles.formulaText}>
+              <Text style={[styles.formulaText, DevanagariStyles]}>
                 फॉर्मूला: वजन × ₹10 + ₹50 (बेस चार्ज)
               </Text>
             </Surface>
           )}
-        </Card.Content>
-      </Card>
+        </AnugaCard>
 
-      {/* Quick Tips */}
-      <Card style={styles.tipsCard}>
-        <Card.Content>
-          <Title>💡 मार्केटिंग टिप्स</Title>
+        {/* Quick Tips */}
+        <AnugaCard 
+          headerTitle="मार्केटिंग टिप्स 💡"
+          variant="accent"
+          style={styles.sectionCard}
+        >
           <View style={styles.tipsList}>
-            <Text style={styles.tipItem}>• अच्छी क्वालिटी की फोटो लगाएं</Text>
-            <Text style={styles.tipItem}>• प्रोडक्ट डिस्क्रिप्शन में keywords इस्तेमाल करें</Text>
-            <Text style={styles.tipItem}>• Competitive pricing रखें</Text>
-            <Text style={styles.tipItem}>• Customer reviews को encourage करें</Text>
-            <Text style={styles.tipItem}>• Fast shipping और good packaging करें</Text>
+            <Text style={[styles.tipItem, DevanagariStyles]}>🎯 अच्छी क्वालिटी की फोटो लगाएं</Text>
+            <Text style={[styles.tipItem, DevanagariStyles]}>🔍 प्रोडक्ट डिस्क्रिप्शन में keywords इस्तेमाल करें</Text>
+            <Text style={[styles.tipItem, DevanagariStyles]}>💰 Competitive pricing रखें</Text>
+            <Text style={[styles.tipItem, DevanagariStyles]}>⭐ Customer reviews को encourage करें</Text>
+            <Text style={[styles.tipItem, DevanagariStyles]}>🚚 Fast shipping और good packaging करें</Text>
+            <Text style={[styles.tipItem, DevanagariStyles]}>📱 Social media पर प्रमोशन करें</Text>
           </View>
-        </Card.Content>
-      </Card>
+        </AnugaCard>
+
+        <View style={styles.bottomPadding} />
+      </ScrollView>
 
       <Snackbar
         visible={snackbarVisible}
@@ -456,180 +484,190 @@ const DigitalDukaanScreen: React.FC = () => {
       >
         {snackbarMessage}
       </Snackbar>
-    </ScrollView>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f7fa',
   },
-  headerCard: {
-    margin: 16,
-    marginBottom: 8,
-    elevation: 6,
-    backgroundColor: '#6c63ff',
-    borderRadius: 16,
+  scrollView: {
+    flex: 1,
   },
-  headerTitle: {
-    color: '#ffffff',
-    fontSize: 24,
-    fontWeight: 'bold',
+  
+  // Section Cards
+  sectionCard: {
+    marginHorizontal: AnugaSpacing.base,
+    marginBottom: AnugaSpacing.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderRadius: AnugaBorderRadius.lg,
   },
-  headerSubtitle: {
-    color: '#e0e7ff',
-    fontSize: 14,
-  },
-  formCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
-    borderRadius: 12,
-  },
+  
+  // Form Input Styles
   inputContainer: {
-    marginVertical: 12,
+    marginVertical: AnugaSpacing.base,
   },
   inputLabel: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#333',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: AnugaSpacing.sm,
+    color: AnugaColors.primaryText,
+    lineHeight: 20,
+    includeFontPadding: false,
   },
   textInput: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
+    borderWidth: 2,
+    borderColor: AnugaColors.mutedText,
+    borderRadius: AnugaBorderRadius.lg,
+    padding: AnugaSpacing.base,
     fontSize: 16,
-    backgroundColor: '#fff',
-    color: '#333',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    color: AnugaColors.primaryText,
+    lineHeight: 22,
+    includeFontPadding: false,
+    ...AnugaShadows.sm,
   },
   multilineInput: {
-    minHeight: 80,
+    minHeight: 100,
     textAlignVertical: 'top',
+    borderColor: AnugaColors.saffron,
   },
+  
+  // Category Selection
   categoryContainer: {
     flexDirection: 'row',
-    paddingVertical: 8,
+    paddingVertical: AnugaSpacing.xs,
+    gap: AnugaSpacing.xs,
   },
   categoryChip: {
-    marginRight: 8,
+    marginRight: AnugaSpacing.xs,
   },
+  
+  // Description Section
   descriptionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: AnugaSpacing.xs,
   },
+  
+  // Save Button
   saveButton: {
-    marginTop: 20,
-    paddingVertical: 8,
+    marginTop: AnugaSpacing.xl,
+    marginBottom: AnugaSpacing.lg,
   },
-  platformCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
-    borderRadius: 12,
-  },
+  
+  // Platform Integration
   platformSubtitle: {
-    color: '#666',
-    marginBottom: 16,
+    color: AnugaColors.secondaryText,
+    marginBottom: AnugaSpacing.base,
+    textAlign: 'center',
   },
   platformGrid: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginTop: 12,
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    marginTop: AnugaSpacing.sm,
+    gap: AnugaSpacing.sm,
   },
   platformButton: {
     alignItems: 'center',
-    padding: 16,
-    borderRadius: 12,
-    minWidth: 90,
+    padding: AnugaSpacing.base,
+    borderRadius: AnugaBorderRadius.lg,
+    width: '48%',
+    backgroundColor: AnugaColors.offWhite,
+    borderWidth: 1,
+    borderColor: AnugaColors.mutedText,
+  },
+  platformIcon: {
+    fontSize: 32,
+    marginBottom: AnugaSpacing.xs,
   },
   platformText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    marginTop: 4,
-    marginBottom: 4,
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: AnugaSpacing.xs,
+    color: AnugaColors.primaryText,
   },
-  shippingCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
-    borderRadius: 12,
-  },
+  
+  // Shipping Calculator
   shippingSubtitle: {
-    color: '#666',
-    marginBottom: 16,
+    color: AnugaColors.secondaryText,
+    marginBottom: AnugaSpacing.base,
+    textAlign: 'center',
   },
   shippingInputs: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 16,
+    marginBottom: AnugaSpacing.base,
+    gap: AnugaSpacing.sm,
   },
   shippingInputGroup: {
     flex: 1,
-    marginHorizontal: 4,
   },
   shippingInput: {
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
+    borderColor: AnugaColors.stone,
+    borderRadius: AnugaBorderRadius.base,
+    padding: AnugaSpacing.sm,
     fontSize: 16,
-    backgroundColor: '#fff',
+    backgroundColor: AnugaColors.offWhite,
     textAlign: 'center',
+    color: AnugaColors.primaryText,
   },
   calculateButton: {
-    marginVertical: 12,
+    marginVertical: AnugaSpacing.sm,
   },
   shippingResult: {
-    backgroundColor: '#f0f8ff',
-    padding: 16,
-    borderRadius: 12,
-    elevation: 1,
-    marginTop: 12,
+    backgroundColor: AnugaColors.sandalwood,
+    padding: AnugaSpacing.base,
+    borderRadius: AnugaBorderRadius.lg,
+    marginTop: AnugaSpacing.base,
+    borderWidth: 1,
+    borderColor: AnugaColors.success,
+    ...AnugaShadows.sm,
   },
   shippingResultRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: AnugaSpacing.xs,
   },
   shippingResultLabel: {
     fontSize: 14,
-    color: '#666',
+    color: AnugaColors.secondaryText,
   },
   shippingResultValue: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: '#2196f3',
+    fontWeight: '700',
+    color: AnugaColors.success,
   },
   formulaText: {
     fontSize: 12,
-    color: '#999',
+    color: AnugaColors.mutedText,
     fontStyle: 'italic',
-    marginTop: 8,
+    marginTop: AnugaSpacing.xs,
     textAlign: 'center',
   },
-  tipsCard: {
-    margin: 16,
-    marginVertical: 8,
-    marginBottom: 24,
-    elevation: 2,
-    borderRadius: 12,
-  },
+  
+  // Tips Section
   tipsList: {
-    marginTop: 12,
+    marginTop: AnugaSpacing.sm,
   },
   tipItem: {
     fontSize: 14,
-    color: '#555',
-    marginVertical: 4,
+    color: AnugaColors.primaryText,
+    marginVertical: AnugaSpacing.xs,
     lineHeight: 20,
   },
+  
+  // Bottom padding and snackbar
+  bottomPadding: {
+    height: AnugaSpacing['3xl'],
+  },
   snackbar: {
-    backgroundColor: '#333',
+    backgroundColor: AnugaColors.charcoal,
+    marginBottom: AnugaSpacing.xl,
   },
 });
 

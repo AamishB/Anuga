@@ -1,22 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, Alert } from 'react-native';
 import { 
-  Card, 
   Title, 
   Paragraph, 
-  Button, 
   Text,
   ActivityIndicator,
   Avatar,
-  TextInput,
   Chip,
   Snackbar,
   FAB,
   IconButton
 } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { addExpense, addProduct, getExpenses, getProducts } from '../services/firebase';
 import { Expense, Product, ExpenseCategory, ProductCategory } from '../types/firebase';
+import { AnugaCard, AnugaButton, StatusIndicator, QuickStat, ScreenHeader } from '../components/AnugaUI';
+import { AnugaColors, AnugaSpacing, AnugaBorderRadius, AnugaShadows } from '../config/theme';
 
 const HomeScreen: React.FC = () => {
   const { user, userProfile, signOut } = useFirebase();
@@ -198,229 +198,341 @@ const HomeScreen: React.FC = () => {
   }
 
   return (
-    <ScrollView style={styles.container}>
-      {/* User Profile Card */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <View style={styles.profileHeader}>
-            <Avatar.Text 
-              size={50} 
-              label={userProfile?.name.charAt(0) || 'U'} 
-            />
-            <View style={styles.profileInfo}>
-              <Title>{userProfile?.name || 'Loading...'}</Title>
-              <Paragraph>{userProfile?.email || 'No email'}</Paragraph>
-            </View>
-            <IconButton
-              icon="logout"
-              mode="outlined"
-              onPress={handleSignOut}
-              size={24}
-            />
-          </View>
-          
-          <View style={styles.chipContainer}>
-            <Chip icon="account" mode="outlined">
-              User ID: {user.uid.substring(0, 8)}...
-            </Chip>
-          </View>
-        </Card.Content>
-      </Card>
+    <LinearGradient
+      colors={[AnugaColors.cream, AnugaColors.sandalwood]}
+      style={styles.container}
+    >
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* Welcome Header */}
+        <ScreenHeader 
+          title={`नमस्ते, ${userProfile?.name?.split(' ')[0] || 'मित्र'}! 🙏`}
+          subtitle="आपका वित्तीय डैशबोर्ड"
+          variant="gradient"
+          rightAction={{
+            icon: "logout",
+            onPress: handleSignOut
+          }}
+        />
 
-      {/* Quick Stats */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Quick Stats 📊</Title>
-          <View style={styles.statsContainer}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>${getTotalExpenses().toFixed(2)}</Text>
-              <Text style={styles.statLabel}>Total Expenses</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>${getTotalProductValue().toFixed(2)}</Text>
-              <Text style={styles.statLabel}>Product Value</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{expenses.length}</Text>
-              <Text style={styles.statLabel}>Expenses</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{products.length}</Text>
-              <Text style={styles.statLabel}>Products</Text>
-            </View>
-          </View>
-        </Card.Content>
-      </Card>
+        {/* Quick Stats Grid */}
+        <View style={styles.statsGrid}>
+          <QuickStat
+            label="कुल खर्च"
+            value={`₹${getTotalExpenses().toFixed(0)}`}
+            icon="💰"
+            color="saffron"
+            change={{
+              value: "+12%",
+              type: "increase"
+            }}
+          />
+          <QuickStat
+            label="उत्पाद मूल्य"
+            value={`₹${getTotalProductValue().toFixed(0)}`}
+            icon="📦"
+            color="indigo"
+          />
+          <QuickStat
+            label="खर्च आइटम"
+            value={expenses.length}
+            icon="📊"
+            color="terracotta"
+          />
+          <QuickStat
+            label="उत्पाद"
+            value={products.length}
+            icon="🏪"
+            color="success"
+          />
+        </View>
 
-      {/* Recent Expenses */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Recent Expenses 💳</Title>
+        {/* Recent Expenses */}
+        <AnugaCard 
+          headerTitle="हाल के खर्च" 
+          headerIcon="💳"
+          variant="default"
+          style={styles.sectionCard}
+        >
           {expenses.length > 0 ? (
             expenses.map((expense, index) => (
               <View key={expense.id || index} style={styles.listItem}>
                 <View style={styles.listItemContent}>
                   <Text style={styles.listItemTitle}>{expense.title}</Text>
                   <Text style={styles.listItemSubtitle}>
-                    {expense.category} • {expense.date.toLocaleDateString()}
+                    {expense.category} • {expense.date.toLocaleDateString('hi-IN')}
                   </Text>
                 </View>
-                <Text style={styles.amountText}>${expense.amount.toFixed(2)}</Text>
+                <Text style={styles.amountText}>₹{expense.amount.toFixed(2)}</Text>
               </View>
             ))
           ) : (
-            <Paragraph>No expenses recorded yet.</Paragraph>
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyStateText}>अभी तक कोई खर्च दर्ज नहीं किया गया</Text>
+              <StatusIndicator 
+                status="info" 
+                text="डेमो डेटा जोड़ने के लिए नीचे बटन दबाएं" 
+                icon="💡"
+                size="small"
+              />
+            </View>
           )}
-        </Card.Content>
-      </Card>
+        </AnugaCard>
 
-      {/* Products */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Your Products 📦</Title>
+        {/* Products */}
+        <AnugaCard 
+          headerTitle="आपके उत्पाद" 
+          headerIcon="📦"
+          variant="accent"
+          style={styles.sectionCard}
+        >
           {products.length > 0 ? (
             products.slice(0, 3).map((product, index) => (
               <View key={product.id || index} style={styles.listItem}>
                 <View style={styles.listItemContent}>
                   <Text style={styles.listItemTitle}>{product.name}</Text>
                   <Text style={styles.listItemSubtitle}>
-                    Qty: {product.quantity} • {product.category}
+                    मात्रा: {product.quantity} • {product.category}
                   </Text>
                 </View>
-                <Text style={styles.amountText}>${product.price.toFixed(2)}</Text>
+                <Text style={styles.amountText}>₹{product.price.toFixed(2)}</Text>
               </View>
             ))
           ) : (
-            <Paragraph>No products added yet.</Paragraph>
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyStateText}>अभी तक कोई उत्पाद नहीं जोड़े गए</Text>
+              <StatusIndicator 
+                status="info" 
+                text="अपने बिजनेस को ट्रैक करना शुरू करें" 
+                icon="🚀"
+                size="small"
+              />
+            </View>
           )}
-        </Card.Content>
-      </Card>
+        </AnugaCard>
 
-      {/* Demo Data */}
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title>Demo Features 🚀</Title>
-          <Paragraph>
-            Add sample expenses and products to test the Firebase integration.
+        {/* Quick Actions */}
+        <AnugaCard 
+          headerTitle="त्वरित कार्य" 
+          headerIcon="⚡"
+          variant="minimal"
+          style={styles.sectionCard}
+        >
+          <Paragraph style={styles.demoDescription}>
+            Firebase इंटीग्रेशन को टेस्ट करने के लिए सैंपल डेटा जोड़ें।
           </Paragraph>
           
-          <Button 
-            mode="contained" 
-            onPress={addDemoData}
-            style={styles.button}
-            icon="plus"
-            loading={loading}
-          >
-            Add Demo Data
-          </Button>
-        </Card.Content>
-      </Card>
+          <View style={styles.actionButtonsContainer}>
+            <AnugaButton 
+              title="डेमो डेटा जोड़ें"
+              onPress={addDemoData}
+              variant="primary"
+              size="medium"
+              icon="➕"
+              loading={loading}
+              style={styles.actionButton}
+            />
+            
+            <AnugaButton 
+              title="डेटा रिफ्रेश करें"
+              onPress={loadUserData}
+              variant="secondary"
+              size="medium"
+              icon="🔄"
+              loading={loading}
+              style={styles.actionButton}
+            />
+          </View>
+        </AnugaCard>
 
-      <FAB
-        style={styles.fab}
-        icon="refresh"
-        onPress={loadUserData}
-        label="Refresh"
-      />
+        {/* Account Status */}
+        <AnugaCard 
+          headerTitle="खाता स्थिति" 
+          headerIcon="👤"
+          variant="default"
+          style={styles.sectionCard}
+        >
+          <View style={styles.profileSection}>
+            <Avatar.Text 
+              size={60} 
+              label={userProfile?.name.charAt(0) || 'U'}
+              style={{ backgroundColor: AnugaColors.saffron }}
+            />
+            <View style={styles.profileInfo}>
+              <Title style={styles.profileName}>
+                {userProfile?.name || 'लोड हो रहा...'}
+              </Title>
+              <Text style={styles.profileEmail}>
+                {userProfile?.email || 'कोई ईमेल नहीं'}
+              </Text>
+              <Chip 
+                icon="account" 
+                mode="outlined" 
+                style={styles.userIdChip}
+                textStyle={{ fontSize: 12 }}
+              >
+                ID: {user.uid.substring(0, 8)}...
+              </Chip>
+            </View>
+          </View>
+        </AnugaCard>
+
+        <View style={styles.bottomPadding} />
+      </ScrollView>
 
       <Snackbar
         visible={snackbarVisible}
         onDismiss={() => setSnackbarVisible(false)}
         duration={3000}
+        style={styles.snackbar}
       >
         {snackbarMessage}
       </Snackbar>
-    </ScrollView>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
-    padding: 16,
+  },
+  scrollView: {
+    flex: 1,
   },
   centerContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    padding: AnugaSpacing.xl,
   },
   loadingText: {
-    marginTop: 16,
+    marginTop: AnugaSpacing.base,
     fontSize: 16,
+    color: AnugaColors.secondaryText,
   },
-  card: {
-    marginBottom: 16,
-    elevation: 4,
-  },
-  profileHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  profileInfo: {
-    marginLeft: 16,
-    flex: 1,
-  },
-  chipContainer: {
+  
+  // Stats Grid
+  statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginTop: 8,
+    justifyContent: 'space-between',
+    paddingHorizontal: AnugaSpacing.base,
+    marginVertical: AnugaSpacing.lg,
+    gap: AnugaSpacing.base,
   },
-  statsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginTop: 16,
+  
+  // Section Cards
+  sectionCard: {
+    marginHorizontal: AnugaSpacing.base,
+    marginBottom: AnugaSpacing.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
   },
-  statItem: {
-    alignItems: 'center',
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#6200EE',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 4,
-  },
+  
+  // List Items
   listItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: AnugaSpacing.base,
+    paddingHorizontal: AnugaSpacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: AnugaColors.linen,
+    marginBottom: AnugaSpacing.sm,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    borderRadius: AnugaBorderRadius.sm,
   },
   listItemContent: {
     flex: 1,
+    paddingRight: AnugaSpacing.sm,
   },
   listItemTitle: {
     fontSize: 16,
-    fontWeight: '500',
+    fontWeight: '600',
+    color: AnugaColors.primaryText,
+    marginBottom: 4,
+    lineHeight: 22,
+    includeFontPadding: false,
   },
   listItemSubtitle: {
     fontSize: 14,
-    color: '#666',
-    marginTop: 2,
+    color: AnugaColors.secondaryText,
+    fontWeight: '400',
+    lineHeight: 20,
+    includeFontPadding: false,
   },
   amountText: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#4CAF50',
+    fontWeight: '700',
+    color: AnugaColors.success,
   },
-  buttonContainer: {
-    marginTop: 16,
+  
+  // Empty States
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: AnugaSpacing.lg,
   },
-  button: {
-    marginVertical: 8,
+  emptyStateText: {
+    fontSize: 16,
+    color: AnugaColors.secondaryText,
+    textAlign: 'center',
+    marginBottom: AnugaSpacing.base,
+    fontWeight: '500',
   },
-  fab: {
-    position: 'absolute',
-    margin: 16,
-    right: 0,
-    bottom: 0,
+  
+  // Action Buttons
+  actionButtonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: AnugaSpacing.base,
+    gap: AnugaSpacing.sm,
+  },
+  actionButton: {
+    flex: 1,
+  },
+  
+  // Demo Section
+  demoDescription: {
+    fontSize: 15,
+    color: AnugaColors.secondaryText,
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: AnugaSpacing.sm,
+  },
+  
+  // Profile Section
+  profileSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: AnugaSpacing.sm,
+  },
+  profileInfo: {
+    marginLeft: AnugaSpacing.base,
+    flex: 1,
+  },
+  profileName: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: AnugaColors.primaryText,
+    marginBottom: 2,
+  },
+  profileEmail: {
+    fontSize: 14,
+    color: AnugaColors.secondaryText,
+    marginBottom: AnugaSpacing.xs,
+  },
+  userIdChip: {
+    alignSelf: 'flex-start',
+    backgroundColor: AnugaColors.linen,
+  },
+  
+  // Bottom padding
+  bottomPadding: {
+    height: AnugaSpacing['3xl'],
+  },
+  
+  // Snackbar
+  snackbar: {
+    backgroundColor: AnugaColors.charcoal,
+    marginBottom: AnugaSpacing.xl,
   },
 });
 

@@ -16,6 +16,7 @@ import dialogflowService from '../services/dialogflow';
 import voiceExpenseParser from '../services/voiceExpenseParser';
 import { addExpense } from '../services/firebase';
 import ConversationView from '../components/ConversationView';
+import { AnugaColors, AnugaSpacing, AnugaBorderRadius, AnugaShadows, DevanagariStyles } from '../config/theme';
 
 const { width, height } = Dimensions.get('window');
 
@@ -37,7 +38,7 @@ interface ConversationMessage {
 }
 
 const VoiceAssistantScreen: React.FC = () => {
-  const { user, signInAnonymously } = useFirebase();
+  const { user } = useFirebase();
   
   // Voice assistant state
   const [state, setState] = useState<VoiceAssistantState>({
@@ -84,19 +85,12 @@ const VoiceAssistantScreen: React.FC = () => {
     
     // Add welcome message
     setTimeout(() => {
-      addMessage('assistant', 'नमस्ते! मैं आपका AI असिस्टेंट हूँ। कैसे मदद कर सकता हूँ?', true);
+      addMessage('assistant', 'नमस्ते! मैं आपका AI असिस्टेंट हूँ। मैं आपके खर्च ट्रैक करने और व्यापारिक सलाह देने में मदद कर सकता हूँ। कैसे मदद करूं?', true);
     }, 1200);
     
     // Auto sign-in anonymously if no user is authenticated
     if (!user) {
-      setTimeout(async () => {
-        try {
-          await signInAnonymously();
-          console.log('Signed in anonymously for demo');
-        } catch (error) {
-          console.error('Auto sign-in failed:', error);
-        }
-      }, 2000);
+      console.log('User not authenticated - demo mode');
     }
   }, [user]);
 
@@ -280,10 +274,10 @@ const VoiceAssistantScreen: React.FC = () => {
   };
 
   const quickActions = [
-    { icon: '💰', title: 'खर्च जोड़ें', command: 'आज 100 रुपए खाना खर्च किया', color: ['#4CAF50', '#45A049'] },
-    { icon: '📊', title: 'रिपोर्ट देखें', command: 'मेरे इस महीने के खर्च बताओ', color: ['#2196F3', '#1976D2'] },
-    { icon: '💡', title: 'सलाह लें', command: 'व्यापार की सलाह दो', color: ['#FF9800', '#F57C00'] },
-    { icon: '❓', title: 'हेल्प', command: 'मैं क्या कर सकता हूँ?', color: ['#9C27B0', '#7B1FA2'] },
+    { icon: '💰', title: 'खर्च जोड़ें', command: 'आज 100 रुपए खाना खर्च किया', color: [AnugaColors.saffron, AnugaColors.deepSaffron] },
+    { icon: '📊', title: 'रिपोर्ट देखें', command: 'मेरे इस महीने के खर्च बताओ', color: [AnugaColors.indigo, AnugaColors.lightIndigo] },
+    { icon: '💡', title: 'सलाह लें', command: 'व्यापार की सलाह दो', color: [AnugaColors.terracotta, AnugaColors.deepTerracotta] },
+    { icon: '❓', title: 'हेल्प', command: 'मैं क्या कर सकता हूँ?', color: [AnugaColors.brass, AnugaColors.copper] },
   ];
 
   const getStatusConfig = () => {
@@ -291,26 +285,26 @@ const VoiceAssistantScreen: React.FC = () => {
     if (state.isListening) {
       return { 
         text: `🎧 सुन रहा हूँ... ${authStatus}`, 
-        color: ['#4CAF50', '#45A049'], 
-        textColor: '#ffffff' 
+        color: [AnugaColors.success, '#45A049'], 
+        textColor: AnugaColors.whiteText 
       };
     } else if (state.isSpeaking) {
       return { 
         text: `🔊 बोल रहा हूँ... ${authStatus}`, 
-        color: ['#2196F3', '#1976D2'], 
-        textColor: '#ffffff' 
+        color: [AnugaColors.indigo, AnugaColors.lightIndigo], 
+        textColor: AnugaColors.whiteText 
       };
     } else if (state.isProcessing) {
       return { 
         text: `🧠 सोच रहा हूँ... ${authStatus}`, 
-        color: ['#FF9800', '#F57C00'], 
-        textColor: '#ffffff' 
+        color: [AnugaColors.saffron, AnugaColors.deepSaffron], 
+        textColor: AnugaColors.whiteText 
       };
     } else {
       return { 
         text: `💤 सुनने को तैयार ${authStatus}`, 
-        color: ['#f8f9fa', '#e9ecef'], 
-        textColor: '#666' 
+        color: [AnugaColors.cream, AnugaColors.sandalwood], 
+        textColor: AnugaColors.primaryText 
       };
     }
   };
@@ -319,8 +313,10 @@ const VoiceAssistantScreen: React.FC = () => {
     <View style={styles.container}>
       {/* Background Gradient */}
       <LinearGradient
-        colors={['#667eea', '#764ba2']}
+        colors={[AnugaColors.cream, AnugaColors.sandalwood, AnugaColors.linen]}
         style={styles.backgroundGradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
       />
       <ScrollView
         ref={scrollViewRef}
@@ -339,8 +335,8 @@ const VoiceAssistantScreen: React.FC = () => {
         >
           {/* Header Section */}
           <View style={styles.header}>
-            <Text style={styles.title}>Anuga</Text>
-            <Text style={styles.subtitle}>आपका स्मार्ट सहायक</Text>
+            <Text style={styles.title}>🏺 Anuga</Text>
+            <Text style={[styles.subtitle, DevanagariStyles]}>आपका स्मार्ट सहायक</Text>
           </View>
           {/* Voice Status Display */}
           <Animated.View style={styles.statusSection}>
@@ -388,7 +384,7 @@ const VoiceAssistantScreen: React.FC = () => {
               <Animated.View style={[styles.voiceButton, { transform: [{ scale: pulseAnimation }] }]}
               >
                 <LinearGradient
-                  colors={state.isListening ? ['#ff4757', '#ff3838'] : ['#5352ed', '#3742fa']}
+                  colors={state.isListening ? [AnugaColors.error, '#ff3838'] : [AnugaColors.saffron, AnugaColors.deepSaffron]}
                   style={styles.voiceButtonGradient}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
@@ -408,27 +404,50 @@ const VoiceAssistantScreen: React.FC = () => {
           </View>
           {/* Quick Actions */}
           <View style={styles.quickActionsContainer}>
-            <Text style={styles.quickActionsTitle}>त्वरित कार्य</Text>
+            <Text style={[styles.quickActionsTitle, DevanagariStyles]}>त्वरित कार्य</Text>
             <View style={styles.quickActionsGrid}>
-              {quickActions.map((action, index) => (
-                <TouchableOpacity
-                  key={index}
-                  style={styles.quickActionButton}
-                  onPress={() => processVoiceCommand(action.command)}
-                  disabled={state.isListening || state.isProcessing || state.isSpeaking}
-                  activeOpacity={0.8}
-                >
-                  <LinearGradient
-                    colors={action.color as [string, string, ...string[]]}
-                    style={styles.quickActionGradient}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 1 }}
+              <View style={styles.quickActionsRow}>
+                {quickActions.slice(0, 2).map((action, index) => (
+                  <TouchableOpacity
+                    key={index}
+                    style={styles.quickActionButton}
+                    onPress={() => processVoiceCommand(action.command)}
+                    disabled={state.isListening || state.isProcessing || state.isSpeaking}
+                    activeOpacity={0.8}
                   >
-                    <Text style={styles.quickActionIcon}>{action.icon}</Text>
-                    <Text style={styles.quickActionTitle}>{action.title}</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-              ))}
+                    <LinearGradient
+                      colors={action.color as [string, string, ...string[]]}
+                      style={styles.quickActionGradient}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Text style={styles.quickActionIcon}>{action.icon}</Text>
+                      <Text style={styles.quickActionTitle}>{action.title}</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <View style={styles.quickActionsRow}>
+                {quickActions.slice(2, 4).map((action, index) => (
+                  <TouchableOpacity
+                    key={index + 2}
+                    style={styles.quickActionButton}
+                    onPress={() => processVoiceCommand(action.command)}
+                    disabled={state.isListening || state.isProcessing || state.isSpeaking}
+                    activeOpacity={0.8}
+                  >
+                    <LinearGradient
+                      colors={action.color as [string, string, ...string[]]}
+                      style={styles.quickActionGradient}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Text style={styles.quickActionIcon}>{action.icon}</Text>
+                      <Text style={styles.quickActionTitle}>{action.title}</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                ))}
+              </View>
             </View>
           </View>
           {/* Extra spacing for better scrolling */}
@@ -442,7 +461,7 @@ const VoiceAssistantScreen: React.FC = () => {
         activeOpacity={0.8}
       >
         <LinearGradient
-          colors={['#667eea', '#764ba2']}
+          colors={[AnugaColors.indigo, AnugaColors.lightIndigo]}
           style={styles.conversationButtonGradient}
         >
           <Text style={styles.conversationButtonText}>💬</Text>
@@ -489,7 +508,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 20,
+    paddingBottom: AnugaSpacing.lg,
   },
   backgroundGradient: {
     position: 'absolute',
@@ -500,88 +519,90 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: 60,
-    paddingBottom: 30,
-    minHeight: height,
+    paddingHorizontal: AnugaSpacing.lg,
+    paddingTop: 60, // Adjusted for full screen - status bar is now hidden
+    paddingBottom: AnugaSpacing.xl,
+    minHeight: height, // Full height since no status bar
+    alignItems: 'center',
   },
   header: {
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: AnugaSpacing['2xl'],
+    width: '100%',
   },
   title: {
     fontSize: 32,
     fontWeight: '800',
-    color: 'rgba(255, 255, 255, 0.95)',
+    color: AnugaColors.saffron,
     textAlign: 'center',
     letterSpacing: -0.5,
-    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowColor: 'rgba(0, 0, 0, 0.2)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 4,
   },
   subtitle: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: AnugaColors.secondaryText,
     textAlign: 'center',
-    marginTop: 8,
+    marginTop: AnugaSpacing.sm,
     fontWeight: '500',
-    textShadowColor: 'rgba(0, 0, 0, 0.2)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
   },
   statusSection: {
     alignItems: 'center',
-    marginBottom: 30,
+    marginBottom: AnugaSpacing.lg,
+    width: '100%',
   },
   statusContainer: {
-    borderRadius: 25,
+    borderRadius: AnugaBorderRadius.xl,
     overflow: 'hidden',
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    ...AnugaShadows.lg,
   },
   statusBlur: {
-    paddingHorizontal: 24,
-    paddingVertical: 16,
+    paddingHorizontal: AnugaSpacing.lg,
+    paddingVertical: AnugaSpacing.base,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
   statusText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
+    lineHeight: 20,
+    flexWrap: 'wrap',
+    maxWidth: '90%',
   },
   statusLoader: {
-    marginLeft: 12,
+    marginLeft: AnugaSpacing.sm,
   },
   currentTextContainer: {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderRadius: 20,
-    marginTop: 20,
-    marginHorizontal: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    paddingHorizontal: AnugaSpacing.lg,
+    paddingVertical: AnugaSpacing.base,
+    borderRadius: AnugaBorderRadius.xl,
+    marginTop: AnugaSpacing.lg,
+    marginHorizontal: AnugaSpacing.sm,
+    borderWidth: 1,
+    borderColor: AnugaColors.saffron,
+    ...AnugaShadows.base,
   },
   currentTextLabel: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginBottom: 8,
+    marginBottom: AnugaSpacing.sm,
     fontWeight: '500',
+    ...DevanagariStyles,
   },
   currentText: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.95)',
+    color: AnugaColors.primaryText,
     fontStyle: 'italic',
     fontWeight: '500',
   },
   voiceButtonSection: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 40,
+    marginVertical: AnugaSpacing['2xl'],
     position: 'relative',
+    width: '100%',
   },
   rippleRing: {
     position: 'absolute',
@@ -591,111 +612,111 @@ const styles = StyleSheet.create({
   rippleRing1: {
     width: 140,
     height: 140,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: AnugaColors.saffron,
   },
   rippleRing2: {
     width: 180,
     height: 180,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: AnugaColors.deepSaffron,
   },
   voiceButtonContainer: {
     alignItems: 'center',
     justifyContent: 'center',
   },
   voiceButton: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    elevation: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    ...AnugaShadows.xl,
+    elevation: 8,
   },
   voiceButtonGradient: {
     width: '100%',
     height: '100%',
-    borderRadius: 50,
+    borderRadius: 60,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
   },
   voiceButtonIcon: {
-    fontSize: 40,
+    fontSize: 48,
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 4,
   },
   stopButton: {
-    marginTop: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 25,
+    marginTop: AnugaSpacing.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    paddingHorizontal: AnugaSpacing.lg,
+    paddingVertical: AnugaSpacing.sm,
+    borderRadius: AnugaBorderRadius.xl,
+    borderWidth: 1,
+    borderColor: AnugaColors.error,
+    ...AnugaShadows.base,
   },
   stopButtonText: {
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontSize: 16,
     fontWeight: '600',
+    ...DevanagariStyles,
   },
   quickActionsContainer: {
-    marginTop: 20,
-    marginBottom: 20,
+    marginTop: AnugaSpacing.xl,
+    marginBottom: AnugaSpacing.lg,
+    width: '100%',
   },
   quickActionsTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.9)',
+    color: AnugaColors.primaryText,
     textAlign: 'center',
-    marginBottom: 20,
-    textShadowColor: 'rgba(0, 0, 0, 0.2)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+    marginBottom: AnugaSpacing.lg,
   },
   quickActionsGrid: {
+    width: '100%',
+  },
+  quickActionsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'space-between',
-    gap: 12,
+    marginBottom: AnugaSpacing.sm,
+    paddingHorizontal: AnugaSpacing.sm,
   },
   quickActionButton: {
-    width: (width - 52) / 2, // Account for padding and gap
-    borderRadius: 16,
+    width: '48%', // Simple percentage width
+    borderRadius: AnugaBorderRadius.lg,
     overflow: 'hidden',
-    elevation: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
+    ...AnugaShadows.base,
   },
   quickActionGradient: {
-    paddingVertical: 20,
-    paddingHorizontal: 16,
+    paddingVertical: AnugaSpacing.lg,
+    paddingHorizontal: AnugaSpacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 80,
+    minHeight: 100,
+    width: '100%',
   },
   quickActionIcon: {
     fontSize: 28,
-    marginBottom: 8,
+    marginBottom: AnugaSpacing.sm,
   },
   quickActionTitle: {
-    color: 'rgba(255, 255, 255, 0.95)',
     fontSize: 14,
     fontWeight: '600',
+    color: AnugaColors.whiteText,
     textAlign: 'center',
-    textShadowColor: 'rgba(0, 0, 0, 0.2)',
+    textShadowColor: 'rgba(0, 0, 0, 0.3)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
+    lineHeight: 18,
+    flexWrap: 'wrap',
   },
   conversationButton: {
     position: 'absolute',
-    bottom: 30,
-    right: 20,
+    bottom: AnugaSpacing.xl,
+    right: AnugaSpacing.lg,
     width: 60,
     height: 60,
     borderRadius: 30,
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+    ...AnugaShadows.lg,
   },
   conversationButtonGradient: {
     width: '100%',
@@ -712,26 +733,26 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -2,
     right: -2,
-    backgroundColor: '#ff4757',
+    backgroundColor: AnugaColors.error,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.9)',
+    borderColor: AnugaColors.whiteText,
   },
   conversationBadgeText: {
-    color: 'white',
+    color: AnugaColors.whiteText,
     fontSize: 12,
     fontWeight: '700',
   },
   snackbar: {
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    backgroundColor: AnugaColors.charcoal,
     marginBottom: 100,
   },
   bottomSpacing: {
-    height: 50,
+    height: AnugaSpacing['4xl'],
   },
 });
 
