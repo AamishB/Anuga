@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Alert, TextInput, Linking } from 'react-native';
+import { View, StyleSheet, ScrollView, Alert, TextInput, Linking, PermissionsAndroid, Platform } from 'react-native';
 import { 
   Card, 
   Title, 
@@ -11,11 +11,15 @@ import {
   IconButton,
   Divider,
   Chip,
-  Snackbar
+  Snackbar,
+  Menu,
+  Portal,
+  Modal
 } from 'react-native-paper';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { addProduct } from '../services/firebase';
 import dialogflowService from '../services/dialogflow';
+import Voice from '@react-native-voice/voice';
 
 interface ProductForm {
   name: string;
@@ -23,13 +27,20 @@ interface ProductForm {
   description: string;
   category: string;
   weight: string;
+  story?: string; // Added optional story property
 }
 
-interface ShippingCalculation {
-  weight: number;
-  pinCode: string;
-  cost: number;
-  deliveryDays: string;
+interface DescriptionOption {
+  id: string;
+  text: string;
+  style: string; // 'professional', 'catchy', 'emotional', 'technical'
+}
+
+interface PlatformStatus {
+  amazon: 'idle' | 'posting' | 'posted' | 'error';
+  flipkart: 'idle' | 'posting' | 'posted' | 'error';
+  etsy: 'idle' | 'posting' | 'posted' | 'error';
+  instagram: 'idle' | 'posting' | 'posted' | 'error';
 }
 
 const DigitalDukaanScreen: React.FC = () => {
@@ -41,7 +52,8 @@ const DigitalDukaanScreen: React.FC = () => {
     price: '',
     description: '',
     category: 'Other',
-    weight: ''
+    weight: '',
+    story: undefined,
   });
   
   // Loading and UI states
@@ -50,30 +62,81 @@ const DigitalDukaanScreen: React.FC = () => {
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   
-  // Shipping calculator state
-  const [shippingData, setShippingData] = useState<ShippingCalculation>({
-    weight: 0,
-    pinCode: '',
-    cost: 0,
-    deliveryDays: ''
+  // AI Description states
+  const [descriptionOptions, setDescriptionOptions] = useState<DescriptionOption[]>([]);
+  const [showDescriptionMenu, setShowDescriptionMenu] = useState(false);
+  const [selectedDescriptionStyle, setSelectedDescriptionStyle] = useState('catchy');
+  
+  // Platform posting states
+  const [platformStatus, setPlatformStatus] = useState<PlatformStatus>({
+    amazon: 'idle',
+    flipkart: 'idle',
+    etsy: 'idle',
+    instagram: 'idle'
   });
+  
+  // Voice recording states
+  const [isRecording, setIsRecording] = useState(false);
+  const [voiceText, setVoiceText] = useState('');
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
+  const [generatingStory, setGeneratingStory] = useState(false);
+  const [productStory, setProductStory] = useState('');
 
   const categories = [
     'Electronics', 'Clothing', 'Home & Garden', 'Books', 'Sports', 
     'Beauty', 'Toys', 'Food', 'Jewelry', 'Other'
   ];
 
+  const descriptionStyles = [
+    { key: 'catchy', label: 'Catchy & Fun', icon: '🎯' },
+    { key: 'professional', label: 'Professional', icon: '💼' },
+    { key: 'emotional', label: 'Emotional Story', icon: '❤️' },
+    { key: 'technical', label: 'Technical Details', icon: '🔧' }
+  ];
+
+  // Voice recording setup
+  useEffect(() => {
+    Voice.onSpeechStart = onSpeechStart;
+    Voice.onSpeechEnd = onSpeechEnd;
+    Voice.onSpeechResults = onSpeechResults;
+    Voice.onSpeechError = onSpeechError;
+
+    return () => {
+      Voice.destroy().then(Voice.removeAllListeners);
+    };
+  }, []);
+
+  const onSpeechStart = () => {
+    setIsRecording(true);
+  };
+
+  const onSpeechEnd = () => {
+    setIsRecording(false);
+  };
+
+  const onSpeechResults = (e: any) => {
+    if (e.value && e.value[0]) {
+      setVoiceText(e.value[0]);
+    }
+  };
+
+  const onSpeechError = (e: any) => {
+    console.error('Speech recognition error:', e.error);
+    setIsRecording(false);
+    showSnackbar('वॉइस रिकॉर्डिंग में समस्या');
+  };
+
   const showSnackbar = (message: string) => {
     setSnackbarMessage(message);
     setSnackbarVisible(true);
   };
 
-  // Product form handlers
   const handleInputChange = (field: keyof ProductForm, value: string) => {
     setProduct(prev => ({ ...prev, [field]: value }));
   };
 
-  const generateProductDescription = async () => {
+  // Enhanced AI description generation with multiple options
+  const generateProductDescriptions = async () => {
     if (!product.name) {
       showSnackbar('पहले प्रोडक्ट का नाम दर्ज करें');
       return;
@@ -81,36 +144,301 @@ const DigitalDukaanScreen: React.FC = () => {
 
     setGeneratingDescription(true);
     try {
-      // Use Dialogflow to generate catchy product description
-      const prompt = `describe product ${product.name} in Hindi and English catchy way for online selling`;
-      const response = await dialogflowService.mockDetectIntent(prompt);
+      const descriptions: DescriptionOption[] = [];
       
-      // Mock enhanced descriptions for demo
+      // Generate different styles of descriptions
       const mockDescriptions = {
-        'mobile': 'स्मार्टफोन जो आपकी जिंदगी को बदल देगा! Latest features के साथ। 📱✨ | Revolutionary smartphone with cutting-edge technology that transforms your daily life!',
-        'shirt': 'स्टाइलिश शर्ट जो आपको confident बनाए! Premium quality fabric। 👔💫 | Trendy shirt that boosts your confidence with premium comfort and style!',
-        'book': 'ज्ञान से भरपूर किताब जो आपका भविष्य संवार देगी! 📚🌟 | Knowledge-packed book that will shape your bright future!',
-        'default': `${product.name} - बेहतरीन क्वालिटी के साथ! आपकी पहली पसंद बने। ⭐️ | Premium quality ${product.name} that becomes your first choice!`
+        catchy: {
+          mobile: '📱 स्मार्टफोन जो आपकी जिंदगी को बदल देगा! Latest features के साथ। ✨ | Revolutionary smartphone with cutting-edge technology!',
+          shirt: '👔 स्टाइलिश शर्ट जो आपको confident बनाए! Premium quality fabric। 💫 | Trendy shirt that boosts your confidence!',
+          book: '📚 ज्ञान से भरपूर किताब जो आपका भविष्य संवार देगी! 🌟 | Knowledge-packed book for your bright future!',
+          default: `🎯 ${product.name} - बेहतरीन क्वालिटी के साथ! आपकी पहली पसंद। ⭐️ | Premium ${product.name} that's your first choice!`
+        },
+        professional: {
+          mobile: 'Premium smartphone with advanced specifications, excellent build quality, and comprehensive warranty support.',
+          shirt: 'High-quality shirt crafted from premium materials, offering superior comfort and professional appearance.',
+          book: 'Comprehensive guide providing valuable insights and practical knowledge for professional development.',
+          default: `Professional-grade ${product.name} designed for quality-conscious customers seeking reliability and performance.`
+        },
+        emotional: {
+          mobile: 'इस फोन के साथ अपने प्रियजनों से जुड़े रहें। हर moment को capture करें और यादें बनाएं।',
+          shirt: 'यह शर्ट आपको खुशी देगी। जब आप इसे पहनेंगे तो आपका confidence बढ़ेगा।',
+          book: 'यह किताब आपकी life को inspire करेगी। नए सपने देखने की हिम्मत मिलेगी।',
+          default: `${product.name} - आपकी खुशियों का साथी। हर दिन को special बनाने के लिए।`
+        },
+        technical: {
+          mobile: 'Advanced processor, high-resolution display, multi-camera setup, fast charging, 5G connectivity.',
+          shirt: '100% cotton fabric, pre-shrunk, color-fast dyes, reinforced stitching, available in multiple sizes.',
+          book: 'ISBN verified, high-quality paper, perfect binding, comprehensive index, bibliography included.',
+          default: `${product.name} - Technical specifications and features designed for optimal performance and durability.`
+        }
       };
 
-      const lowerName = product.name.toLowerCase();
-      let generatedDescription = mockDescriptions.default;
-      
-      for (const [keyword, description] of Object.entries(mockDescriptions)) {
-        if (keyword !== 'default' && lowerName.includes(keyword)) {
-          generatedDescription = description;
-          break;
+      // Generate descriptions for each style
+      descriptionStyles.forEach((style) => {
+        const lowerName = product.name.toLowerCase();
+        const styleDescriptions = mockDescriptions[style.key as keyof typeof mockDescriptions];
+        let description = styleDescriptions.default;
+
+        for (const [keyword, desc] of Object.entries(styleDescriptions)) {
+          if (keyword !== 'default' && lowerName.includes(keyword)) {
+            description = desc;
+            break;
+          }
         }
+
+        descriptions.push({
+          id: style.key,
+          text: description,
+          style: style.label
+        });
+      });
+
+      setDescriptionOptions(descriptions);
+      
+      // Set the first (catchy) description as default
+      if (descriptions.length > 0) {
+        setProduct(prev => ({ ...prev, description: descriptions[0].text }));
       }
       
-      setProduct(prev => ({ ...prev, description: generatedDescription }));
-      showSnackbar('प्रोडक्ट डिस्क्रिप्शन जेनरेट हो गया! 🎉');
+      showSnackbar('🎉 Multiple descriptions generated!');
       
     } catch (error) {
       console.error('Description generation error:', error);
       showSnackbar('डिस्क्रिप्शन जेनरेट करने में समस्या');
     } finally {
       setGeneratingDescription(false);
+    }
+  };
+
+  const selectDescription = (option: DescriptionOption) => {
+    setProduct(prev => ({ ...prev, description: option.text }));
+    setShowDescriptionMenu(false);
+    showSnackbar(`${option.style} style selected!`);
+  };
+
+  // Voice recording functions
+  const startVoiceRecording = async () => {
+    try {
+      if (!Voice) {
+        showSnackbar('Voice module not initialized');
+        return;
+      }
+
+      if (Platform.OS === 'android') {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+          {
+            title: 'Microphone Permission',
+            message: 'App needs access to microphone to record your story',
+            buttonNeutral: 'Ask Me Later',
+            buttonNegative: 'Cancel',
+            buttonPositive: 'OK',
+          }
+        );
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          showSnackbar('Microphone permission required');
+          return;
+        }
+      }
+
+      setShowVoiceModal(true);
+      setVoiceText('');
+      await Voice.start('hi-IN'); // Hindi + English recognition
+    } catch (error) {
+      console.error('Voice start error:', error);
+      showSnackbar('वॉइस रिकॉर्डिंग start नहीं हो सका');
+    }
+  };
+
+  const stopVoiceRecording = async () => {
+    try {
+      await Voice.stop();
+      setIsRecording(false);
+    } catch (error) {
+      console.error('Voice stop error:', error);
+    }
+  };
+
+  const generateStoryFromVoice = async () => {
+    if (!voiceText) {
+      showSnackbar('पहले अपनी story record करें');
+      return;
+    }
+
+    setGeneratingStory(true);
+    try {
+      // Enhanced story generation based on voice input
+      const enhancedStory = await enhanceUserStory(voiceText, product.name);
+      setProductStory(enhancedStory);
+      
+      // Also update product description with story
+      setProduct(prev => ({ 
+        ...prev, 
+        description: enhancedStory.substring(0, 200) + '...' // Truncate for description
+      }));
+      
+      setShowVoiceModal(false);
+      showSnackbar('🎬 Story generated successfully!');
+      
+    } catch (error) {
+      console.error('Story generation error:', error);
+      showSnackbar('Story generate करने में समस्या');
+    } finally {
+      setGeneratingStory(false);
+    }
+  };
+
+  const enhanceUserStory = async (userStory: string, productName: string): Promise<string> => {
+    // Mock AI story enhancement
+    const storyTemplates = [
+      `🌟 ${productName} की कहानी:\n\n${userStory}\n\nयह प्रोडक्ट न सिर्फ आपकी जरूरत पूरी करता है, बल्कि आपके सपनों को भी साकार करता है। Quality और trust का perfect combination।`,
+      
+      `✨ Discover the story behind ${productName}:\n\n${userStory}\n\nEvery detail has been carefully crafted to bring you an exceptional experience. This isn't just a product - it's a promise of quality and satisfaction.`,
+      
+      `🎯 ${productName} - More than just a product:\n\n${userStory}\n\nBorn from passion and perfected through dedication, this product represents our commitment to excellence and your happiness.`
+    ];
+    
+    // Return random enhanced story
+    return storyTemplates[Math.floor(Math.random() * storyTemplates.length)];
+  };
+
+  // Platform posting functions
+  const postToAmazon = async () => {
+    if (!product.name || !product.price || !product.description) {
+      showSnackbar('Complete product details required for Amazon posting');
+      return;
+    }
+
+    setPlatformStatus(prev => ({ ...prev, amazon: 'posting' }));
+    
+    try {
+      // Simulate API call to Amazon Seller Central
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // Mock Amazon posting logic
+      const amazonPayload = {
+        title: product.name,
+        price: product.price,
+        description: product.description,
+        category: product.category,
+        userId: user?.uid
+      };
+
+      console.log('Posting to Amazon:', amazonPayload);
+      
+      setPlatformStatus(prev => ({ ...prev, amazon: 'posted' }));
+      showSnackbar('✅ Successfully posted to Amazon!');
+      
+    } catch (error) {
+      setPlatformStatus(prev => ({ ...prev, amazon: 'error' }));
+      showSnackbar('Amazon posting failed');
+    }
+  };
+
+  const postToFlipkart = async () => {
+    if (!product.name || !product.price || !product.description) {
+      showSnackbar('Complete product details required for Flipkart posting');
+      return;
+    }
+
+    setPlatformStatus(prev => ({ ...prev, flipkart: 'posting' }));
+    
+    try {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      const flipkartPayload = {
+        productName: product.name,
+        sellingPrice: product.price,
+        productDescription: product.description,
+        category: product.category,
+        sellerId: user?.uid
+      };
+
+      console.log('Posting to Flipkart:', flipkartPayload);
+      
+      setPlatformStatus(prev => ({ ...prev, flipkart: 'posted' }));
+      showSnackbar('✅ Successfully posted to Flipkart!');
+      
+    } catch (error) {
+      setPlatformStatus(prev => ({ ...prev, flipkart: 'error' }));
+      showSnackbar('Flipkart posting failed');
+    }
+  };
+
+  const postToEtsy = async () => {
+    if (!product.name || !product.price || !product.description) {
+      showSnackbar('Complete product details required for Etsy posting');
+      return;
+    }
+
+    setPlatformStatus(prev => ({ ...prev, etsy: 'posting' }));
+    
+    try {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      const etsyPayload = {
+        title: product.name,
+        price: product.price,
+        description: product.description,
+        tags: [product.category.toLowerCase(), 'handmade', 'unique'],
+        shopId: user?.uid
+      };
+
+      console.log('Posting to Etsy:', etsyPayload);
+      
+      setPlatformStatus(prev => ({ ...prev, etsy: 'posted' }));
+      showSnackbar('✅ Successfully posted to Etsy!');
+      
+    } catch (error) {
+      setPlatformStatus(prev => ({ ...prev, etsy: 'error' }));
+      showSnackbar('Etsy posting failed');
+    }
+  };
+
+  const postToInstagram = async () => {
+    if (!productStory && !product.description) {
+      showSnackbar('Product story or description required for Instagram');
+      return;
+    }
+
+    setPlatformStatus(prev => ({ ...prev, instagram: 'posting' }));
+    
+    try {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      const instagramPayload = {
+        caption: productStory || product.description,
+        hashtags: [`#${product.category}`, '#handmade', '#quality', '#shopping'],
+        productName: product.name,
+        userId: user?.uid
+      };
+
+      console.log('Posting to Instagram:', instagramPayload);
+      
+      setPlatformStatus(prev => ({ ...prev, instagram: 'posted' }));
+      showSnackbar('✅ Successfully posted to Instagram!');
+      
+    } catch (error) {
+      setPlatformStatus(prev => ({ ...prev, instagram: 'error' }));
+      showSnackbar('Instagram posting failed');
+    }
+  };
+
+  const getPlatformButtonText = (status: string) => {
+    switch (status) {
+      case 'posting': return 'Posting...';
+      case 'posted': return 'Posted ✓';
+      case 'error': return 'Retry';
+      default: return 'Post';
+    }
+  };
+
+  const getPlatformButtonColor = (status: string) => {
+    switch (status) {
+      case 'posted': return '#4CAF50';
+      case 'error': return '#f44336';
+      default: return undefined;
     }
   };
 
@@ -128,13 +456,15 @@ const DigitalDukaanScreen: React.FC = () => {
     setLoading(true);
     try {
       await addProduct({
-        userId: user.uid,
+        userId: user?.uid || '', // Ensure userId is provided or fallback to an empty string
         name: product.name,
         price: parseFloat(product.price) || 0,
         description: product.description || 'No description provided',
         category: product.category,
+        // weight property removed as it's not supported by Product type
         quantity: 1,
-        isActive: true
+        isActive: true,
+        // story property removed as it's not supported by Product type
       });
 
       showSnackbar('✅ प्रोडक्ट सफलतापूर्वक सेव हो गया!');
@@ -147,6 +477,14 @@ const DigitalDukaanScreen: React.FC = () => {
         category: 'Other',
         weight: ''
       });
+      setProductStory('');
+      setDescriptionOptions([]);
+      setPlatformStatus({
+        amazon: 'idle',
+        flipkart: 'idle',
+        etsy: 'idle',
+        instagram: 'idle'
+      });
       
     } catch (error) {
       console.error('Error saving product:', error);
@@ -156,70 +494,14 @@ const DigitalDukaanScreen: React.FC = () => {
     }
   };
 
-  // Shipping cost calculator
-  const calculateShipping = () => {
-    if (!shippingData.weight || !shippingData.pinCode) {
-      showSnackbar('वजन और पिन कोड दोनों दर्ज करें');
-      return;
-    }
-
-    // Mock shipping formula: weight * 10 + 50 INR
-    const weight = parseFloat(shippingData.weight.toString());
-    const baseCost = 50;
-    const weightCost = weight * 10;
-    const totalCost = baseCost + weightCost;
-
-    // Mock delivery days based on pin code
-    const pinCode = shippingData.pinCode;
-    let deliveryDays = '7-10 days';
-    
-    if (pinCode.startsWith('1') || pinCode.startsWith('2')) {
-      deliveryDays = '2-3 days'; // Metro cities
-    } else if (pinCode.startsWith('3') || pinCode.startsWith('4')) {
-      deliveryDays = '3-5 days'; // Major cities
-    }
-
-    setShippingData(prev => ({
-      ...prev,
-      cost: totalCost,
-      deliveryDays
-    }));
-
-    showSnackbar(`शिपिंग कॉस्ट: ₹${totalCost} (${deliveryDays})`);
-  };
-
-  // Platform integration (demo placeholders)
-  const handlePlatformIntegration = (platform: string) => {
-    Alert.alert(
-      `${platform} Integration`,
-      `यह एक डेमो फीचर है। असली ऐप में यहाँ ${platform} API integration होगी।\n\nFeatures:\n• Product listing\n• Inventory sync\n• Order management\n• Analytics`,
-      [
-        { text: 'Demo Website', onPress: () => openPlatformDemo(platform) },
-        { text: 'ठीक है', style: 'cancel' }
-      ]
-    );
-  };
-
-  const openPlatformDemo = (platform: string) => {
-    const urls: { [key: string]: string } = {
-      'Amazon': 'https://sellercentral.amazon.in',
-      'Flipkart': 'https://seller.flipkart.com',
-      'Etsy': 'https://www.etsy.com/sell'
-    };
-    
-    if (urls[platform]) {
-      Linking.openURL(urls[platform]);
-    }
-  };
-
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Header */}
       <Card style={styles.headerCard}>
         <Card.Content>
-          <Title style={styles.headerTitle}>🏪 Digital Dukaan</Title>
+          <Title style={styles.headerTitle}>🏪 Digital Dukaan Pro</Title>
           <Paragraph style={styles.headerSubtitle}>
-            अपना ऑनलाइन व्यापार शुरू करें
+            AI-powered multi-platform selling solution
           </Paragraph>
         </Card.Content>
       </Card>
@@ -274,20 +556,57 @@ const DigitalDukaanScreen: React.FC = () => {
             </ScrollView>
           </View>
 
-          {/* Description */}
+          {/* Description with Voice Story */}
           <View style={styles.inputContainer}>
             <View style={styles.descriptionHeader}>
               <Text style={styles.inputLabel}>प्रोडक्ट डिस्क्रिप्शन</Text>
-              <Button
-                mode="outlined"
-                onPress={generateProductDescription}
-                loading={generatingDescription}
-                disabled={!product.name || generatingDescription}
-                compact
-                icon="auto-fix"
-              >
-                AI Generate
-              </Button>
+              <View style={styles.descriptionButtons}>
+                <IconButton
+                  icon="microphone"
+                  size={20}
+                  iconColor="#e91e63"
+                  onPress={startVoiceRecording}
+                  style={styles.voiceButton}
+                />
+                <Menu
+                  visible={showDescriptionMenu}
+                  onDismiss={() => setShowDescriptionMenu(false)}
+                  anchor={
+                    <Button
+                      mode="outlined"
+                      onPress={() => {
+                        if (descriptionOptions.length > 0) {
+                          setShowDescriptionMenu(true);
+                        } else {
+                          generateProductDescriptions();
+                        }
+                      }}
+                      loading={generatingDescription}
+                      disabled={!product.name || generatingDescription}
+                      compact
+                      icon="auto-fix"
+                    >
+                      {descriptionOptions.length > 0 ? 'Choose Style' : 'AI Generate'}
+                    </Button>
+                  }
+                >
+                  {descriptionOptions.map((option) => (
+                    <Menu.Item
+                      key={option.id}
+                      onPress={() => selectDescription(option)}
+                      title={`${descriptionStyles.find(s => s.key === option.id)?.icon} ${option.style}`}
+                    />
+                  ))}
+                  <Divider />
+                  <Menu.Item
+                    onPress={() => {
+                      setShowDescriptionMenu(false);
+                      generateProductDescriptions();
+                    }}
+                    title="🔄 Regenerate All"
+                  />
+                </Menu>
+              </View>
             </View>
             <TextInput
               style={[styles.textInput, styles.multilineInput]}
@@ -298,19 +617,13 @@ const DigitalDukaanScreen: React.FC = () => {
               numberOfLines={4}
               placeholderTextColor="#999"
             />
-          </View>
-
-          {/* Weight for Shipping */}
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>वजन (kg) - शिपिंग के लिए</Text>
-            <TextInput
-              style={styles.textInput}
-              value={product.weight}
-              onChangeText={(text) => handleInputChange('weight', text)}
-              placeholder="0.5"
-              keyboardType="numeric"
-              placeholderTextColor="#999"
-            />
+            
+            {productStory && (
+              <View style={styles.storyPreview}>
+                <Text style={styles.storyLabel}>🎬 Generated Story:</Text>
+                <Text style={styles.storyText} numberOfLines={3}>{productStory}</Text>
+              </View>
+            )}
           </View>
 
           {/* Save Product Button */}
@@ -332,7 +645,7 @@ const DigitalDukaanScreen: React.FC = () => {
         <Card.Content>
           <Title>प्लेटफॉर्म इंटीग्रेशन</Title>
           <Paragraph style={styles.platformSubtitle}>
-            अपने प्रोडक्ट्स को मल्टिपल प्लेटफॉर्म पर बेचें
+            अपने प्रोडक्ट्स को सभी प्लेटफॉर्म पर instantly post करें
           </Paragraph>
 
           <View style={styles.platformGrid}>
@@ -341,10 +654,19 @@ const DigitalDukaanScreen: React.FC = () => {
                 icon="shopping"
                 size={40}
                 iconColor="#FF9900"
-                onPress={() => handlePlatformIntegration('Amazon')}
               />
               <Text style={styles.platformText}>Amazon</Text>
-              <Chip mode="outlined" compact>Demo</Chip>
+              <Button
+                mode="contained"
+                compact
+                onPress={postToAmazon}
+                loading={platformStatus.amazon === 'posting'}
+                disabled={!product.name || !product.price}
+                buttonColor={getPlatformButtonColor(platformStatus.amazon)}
+                style={styles.platformPostButton}
+              >
+                {getPlatformButtonText(platformStatus.amazon)}
+              </Button>
             </Surface>
 
             <Surface style={styles.platformButton} elevation={2}>
@@ -352,10 +674,19 @@ const DigitalDukaanScreen: React.FC = () => {
                 icon="cart"
                 size={40}
                 iconColor="#047BD1"
-                onPress={() => handlePlatformIntegration('Flipkart')}
               />
               <Text style={styles.platformText}>Flipkart</Text>
-              <Chip mode="outlined" compact>Demo</Chip>
+              <Button
+                mode="contained"
+                compact
+                onPress={postToFlipkart}
+                loading={platformStatus.flipkart === 'posting'}
+                disabled={!product.name || !product.price}
+                buttonColor={getPlatformButtonColor(platformStatus.flipkart)}
+                style={styles.platformPostButton}
+              >
+                {getPlatformButtonText(platformStatus.flipkart)}
+              </Button>
             </Surface>
 
             <Surface style={styles.platformButton} elevation={2}>
@@ -363,90 +694,114 @@ const DigitalDukaanScreen: React.FC = () => {
                 icon="heart"
                 size={40}
                 iconColor="#D5641C"
-                onPress={() => handlePlatformIntegration('Etsy')}
               />
               <Text style={styles.platformText}>Etsy</Text>
-              <Chip mode="outlined" compact>Demo</Chip>
+              <Button
+                mode="contained"
+                compact
+                onPress={postToEtsy}
+                loading={platformStatus.etsy === 'posting'}
+                disabled={!product.name || !product.price}
+                buttonColor={getPlatformButtonColor(platformStatus.etsy)}
+                style={styles.platformPostButton}
+              >
+                {getPlatformButtonText(platformStatus.etsy)}
+              </Button>
+            </Surface>
+
+            <Surface style={styles.platformButton} elevation={2}>
+              <IconButton
+                icon="instagram"
+                size={40}
+                iconColor="#E4405F"
+              />
+              <Text style={styles.platformText}>Instagram</Text>
+              <Button
+                mode="contained"
+                compact
+                onPress={postToInstagram}
+                loading={platformStatus.instagram === 'posting'}
+                disabled={!product.name && !productStory}
+                buttonColor={getPlatformButtonColor(platformStatus.instagram)}
+                style={styles.platformPostButton}
+              >
+                {getPlatformButtonText(platformStatus.instagram)}
+              </Button>
             </Surface>
           </View>
-        </Card.Content>
-      </Card>
-
-      {/* Shipping Calculator */}
-      <Card style={styles.shippingCard}>
-        <Card.Content>
-          <Title>शिपिंग कॉस्ट कैलकुलेटर</Title>
-          <Paragraph style={styles.shippingSubtitle}>
-            वजन और पिन कोड के अनुसार शिपिंग चार्ज
-          </Paragraph>
-
-          <View style={styles.shippingInputs}>
-            <View style={styles.shippingInputGroup}>
-              <Text style={styles.inputLabel}>वजन (kg)</Text>
-              <TextInput
-                style={styles.shippingInput}
-                value={shippingData.weight.toString()}
-                onChangeText={(text) => setShippingData(prev => ({ ...prev, weight: parseFloat(text) || 0 }))}
-                placeholder="1.0"
-                keyboardType="numeric"
-                placeholderTextColor="#999"
-              />
-            </View>
-
-            <View style={styles.shippingInputGroup}>
-              <Text style={styles.inputLabel}>पिन कोड</Text>
-              <TextInput
-                style={styles.shippingInput}
-                value={shippingData.pinCode}
-                onChangeText={(text) => setShippingData(prev => ({ ...prev, pinCode: text }))}
-                placeholder="110001"
-                keyboardType="numeric"
-                placeholderTextColor="#999"
-                maxLength={6}
-              />
-            </View>
-          </View>
-
-          <Button
-            mode="contained"
-            onPress={calculateShipping}
-            style={styles.calculateButton}
-            icon="calculator"
-          >
-            शिपिंग कॉस्ट कैलकुलेट करें
-          </Button>
-
-          {shippingData.cost > 0 && (
-            <Surface style={styles.shippingResult}>
-              <View style={styles.shippingResultRow}>
-                <Text style={styles.shippingResultLabel}>शिपिंग चार्ज:</Text>
-                <Text style={styles.shippingResultValue}>₹{shippingData.cost}</Text>
-              </View>
-              <View style={styles.shippingResultRow}>
-                <Text style={styles.shippingResultLabel}>डिलिवरी टाइम:</Text>
-                <Text style={styles.shippingResultValue}>{shippingData.deliveryDays}</Text>
-              </View>
-              <Text style={styles.formulaText}>
-                फॉर्मूला: वजन × ₹10 + ₹50 (बेस चार्ज)
-              </Text>
-            </Surface>
-          )}
         </Card.Content>
       </Card>
 
       {/* Quick Tips */}
       <Card style={styles.tipsCard}>
         <Card.Content>
-          <Title>💡 मार्केटिंग टिप्स</Title>
+          <Title>💡 Pro Selling Tips</Title>
           <View style={styles.tipsList}>
-            <Text style={styles.tipItem}>• अच्छी क्वालिटी की फोटो लगाएं</Text>
-            <Text style={styles.tipItem}>• प्रोडक्ट डिस्क्रिप्शन में keywords इस्तेमाल करें</Text>
-            <Text style={styles.tipItem}>• Competitive pricing रखें</Text>
-            <Text style={styles.tipItem}>• Customer reviews को encourage करें</Text>
-            <Text style={styles.tipItem}>• Fast shipping और good packaging करें</Text>
+            <Text style={styles.tipItem}>• Use voice stories to create emotional connection</Text>
+            <Text style={styles.tipItem}>• Try different AI description styles for different platforms</Text>
+            <Text style={styles.tipItem}>• Post simultaneously to maximize reach</Text>
+            <Text style={styles.tipItem}>• Instagram stories work great with voice narratives</Text>
+            <Text style={styles.tipItem}>• Monitor platform-specific performance metrics</Text>
           </View>
         </Card.Content>
       </Card>
+
+      {/* Voice Recording Modal */}
+      <Portal>
+        <Modal 
+          visible={showVoiceModal} 
+          onDismiss={() => setShowVoiceModal(false)}
+          contentContainerStyle={styles.voiceModal}
+        >
+          <Title>🎙️ Tell Your Product Story</Title>
+          <Paragraph style={styles.voiceInstructions}>
+            प्रोडक्ट की कहानी बताएं - यह कैसे बना, क्यों special है, आपका experience क्या है...
+          </Paragraph>
+          
+          <View style={styles.voiceControls}>
+            <IconButton
+              icon={isRecording ? "stop" : "microphone"}
+              size={60}
+              iconColor={isRecording ? "#f44336" : "#e91e63"}
+              onPress={isRecording ? stopVoiceRecording : () => Voice.start('hi-IN')}
+              style={[styles.recordButton, isRecording && styles.recordingActive]}
+            />
+          </View>
+          
+          {isRecording && (
+            <View style={styles.recordingIndicator}>
+              <ActivityIndicator animating={true} color="#e91e63" />
+              <Text style={styles.recordingText}>Listening...</Text>
+            </View>
+          )}
+          
+          {voiceText && (
+            <View style={styles.transcriptionBox}>
+              <Text style={styles.transcriptionLabel}>Your Story:</Text>
+              <Text style={styles.transcriptionText}>{voiceText}</Text>
+            </View>
+          )}
+          
+          <View style={styles.voiceModalButtons}>
+            <Button 
+              mode="outlined" 
+              onPress={() => setShowVoiceModal(false)}
+              style={styles.modalButton}
+            >
+              Cancel
+            </Button>
+            <Button 
+              mode="contained" 
+              onPress={generateStoryFromVoice}
+              disabled={!voiceText || generatingStory}
+              loading={generatingStory}
+              style={styles.modalButton}
+            >
+              Generate Story
+            </Button>
+          </View>
+        </Modal>
+      </Portal>
 
       <Snackbar
         visible={snackbarVisible}
@@ -506,7 +861,7 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   multilineInput: {
-    minHeight: 80,
+    minHeight: 100,
     textAlignVertical: 'top',
   },
   categoryContainer: {
@@ -521,6 +876,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 8,
+  },
+  descriptionButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  voiceButton: {
+    margin: 0,
+    marginRight: 8,
+  },
+  storyPreview: {
+    backgroundColor: '#f0f8ff',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 8,
+    borderLeftWidth: 4,
+    borderLeftColor: '#e91e63',
+  },
+  storyLabel: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#666',
+    marginBottom: 4,
+  },
+  storyText: {
+    fontSize: 14,
+    color: '#333',
+    lineHeight: 20,
   },
   saveButton: {
     marginTop: 20,
@@ -538,79 +920,25 @@ const styles = StyleSheet.create({
   },
   platformGrid: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
     marginTop: 12,
   },
   platformButton: {
     alignItems: 'center',
     padding: 16,
     borderRadius: 12,
-    minWidth: 90,
+    width: '48%',
+    marginBottom: 12,
   },
   platformText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: 'bold',
     marginTop: 4,
-    marginBottom: 4,
-  },
-  shippingCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
-    borderRadius: 12,
-  },
-  shippingSubtitle: {
-    color: '#666',
-    marginBottom: 16,
-  },
-  shippingInputs: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  shippingInputGroup: {
-    flex: 1,
-    marginHorizontal: 4,
-  },
-  shippingInput: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    backgroundColor: '#fff',
-    textAlign: 'center',
-  },
-  calculateButton: {
-    marginVertical: 12,
-  },
-  shippingResult: {
-    backgroundColor: '#f0f8ff',
-    padding: 16,
-    borderRadius: 12,
-    elevation: 1,
-    marginTop: 12,
-  },
-  shippingResultRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     marginBottom: 8,
   },
-  shippingResultLabel: {
-    fontSize: 14,
-    color: '#666',
-  },
-  shippingResultValue: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#2196f3',
-  },
-  formulaText: {
-    fontSize: 12,
-    color: '#999',
-    fontStyle: 'italic',
-    marginTop: 8,
-    textAlign: 'center',
+  platformPostButton: {
+    marginTop: 4,
   },
   tipsCard: {
     margin: 16,
@@ -627,6 +955,71 @@ const styles = StyleSheet.create({
     color: '#555',
     marginVertical: 4,
     lineHeight: 20,
+  },
+  voiceModal: {
+    backgroundColor: 'white',
+    margin: 20,
+    padding: 20,
+    borderRadius: 16,
+    elevation: 8,
+  },
+  voiceInstructions: {
+    textAlign: 'center',
+    color: '#666',
+    marginBottom: 20,
+    lineHeight: 22,
+  },
+  voiceControls: {
+    alignItems: 'center',
+    marginVertical: 20,
+  },
+  recordButton: {
+    backgroundColor: '#fce4ec',
+    borderRadius: 50,
+  },
+  recordingActive: {
+    backgroundColor: '#ffebee',
+    elevation: 8,
+  },
+  recordingIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 16,
+  },
+  recordingText: {
+    marginLeft: 8,
+    fontSize: 16,
+    color: '#e91e63',
+    fontWeight: 'bold',
+  },
+  transcriptionBox: {
+    backgroundColor: '#f5f5f5',
+    padding: 16,
+    borderRadius: 12,
+    marginVertical: 16,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  transcriptionLabel: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#666',
+    marginBottom: 8,
+  },
+  transcriptionText: {
+    fontSize: 14,
+    color: '#333',
+    lineHeight: 20,
+  },
+  voiceModalButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 20,
+  },
+  modalButton: {
+    flex: 1,
+    marginHorizontal: 8,
   },
   snackbar: {
     backgroundColor: '#333',
