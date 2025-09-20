@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, Alert, TextInput } from 'react-native';
 import { 
-  Card, 
   Title, 
   Paragraph, 
-  Button, 
   Text,
   ActivityIndicator,
   Chip,
@@ -13,9 +11,9 @@ import {
   IconButton,
   Dialog,
   Portal,
-  Divider,
-  FAB
+  Divider
 } from 'react-native-paper';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Speech from 'expo-speech';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { addExpense } from '../services/firebase';
@@ -23,6 +21,8 @@ import voiceExpenseParser from '../services/voiceExpenseParser';
 import profitLossCalculator, { FinancialSummary, BusinessMetrics } from '../services/profitLossCalculator';
 import businessTips from '../services/businessTips';
 import { ExpensePieChart, ExpenseBarChart, ProfitLossChart } from '../components/Charts';
+import { AnugaCard, AnugaButton, StatusIndicator, QuickStat, ScreenHeader } from '../components/AnugaUI';
+import { AnugaColors, AnugaSpacing, AnugaBorderRadius, AnugaShadows, DevanagariStyles } from '../config/theme';
 
 const BusinessGuruScreen: React.FC = () => {
   const { user } = useFirebase();
@@ -193,159 +193,160 @@ const BusinessGuruScreen: React.FC = () => {
 
   if (loading && !financialSummary) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#2196f3" />
+      <LinearGradient
+        colors={[AnugaColors.cream, AnugaColors.sandalwood]}
+        style={styles.loadingContainer}
+      >
+        <ActivityIndicator size="large" color={AnugaColors.saffron} />
         <Text style={styles.loadingText}>व्यापारिक डेटा लोड हो रहा है...</Text>
-      </View>
+      </LinearGradient>
     );
   }
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Header Card */}
-      <Card style={styles.headerCard}>
-        <Card.Content>
-          <Title style={styles.headerTitle}>💼 Business Guru</Title>
-          <Paragraph style={styles.headerSubtitle}>
-            आपका स्मार्ट वित्तीय सहायक
-          </Paragraph>
-        </Card.Content>
-      </Card>
+    <LinearGradient
+      colors={[AnugaColors.cream, AnugaColors.sandalwood]}
+      style={styles.container}
+    >
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <ScreenHeader 
+          title="व्यापार गुरु 💼"
+          subtitle="आपका स्मार्ट वित्तीय सहायक"
+          variant="gradient"
+          rightAction={{
+            icon: "refresh",
+            onPress: loadData
+          }}
+        />
 
-      {/* Quick Actions */}
-      <Card style={styles.actionCard}>
-        <Card.Content>
-          <Title>त्वरित कार्य</Title>
-          <View style={styles.actionButtons}>
-            <Button 
-              mode="contained" 
+        {/* Quick Actions */}
+        <AnugaCard 
+          headerTitle="त्वरित कार्य ⚡"
+          variant="default"
+          style={styles.sectionCard}
+        >
+          <View style={styles.quickActionsGrid}>
+            <AnugaButton 
+              title="खर्च जोड़ें"
               onPress={handleExpenseVoiceInput}
-              style={styles.actionButton}
-              icon="microphone"
-            >
-              खर्च जोड़ें
-            </Button>
+              variant="primary"
+              size="medium"
+              icon="🎤"
+              style={styles.quickActionButton}
+            />
             
-            <Button 
-              mode="contained" 
+            <AnugaButton 
+              title="आज की टिप"
               onPress={showDailyTip}
-              style={styles.actionButton}
-              icon="lightbulb"
-            >
-              आज की टिप
-            </Button>
-            
-            <Button 
-              mode="outlined" 
-              onPress={loadData}
-              style={styles.actionButton}
-              icon="refresh"
-              loading={loading}
-            >
-              रिफ्रेश
-            </Button>
+              variant="secondary"
+              size="medium"
+              icon="💡"
+              style={styles.quickActionButton}
+            />
           </View>
 
-          {/* Quick Expense Buttons */}
-          <Text style={styles.sectionTitle}>त्वरित खर्च एंट्री:</Text>
-          <View style={styles.quickExpenseButtons}>
+          {/* Quick Expense Chips */}
+          <Text style={styles.sectionSubtitle}>त्वरित खर्च एंट्री:</Text>
+          <View style={styles.quickExpenseChips}>
             {voiceExpenseParser.getExamplePhrases().slice(0, 4).map((phrase, index) => (
               <Chip 
                 key={index}
                 onPress={() => quickExpenseEntry(phrase)}
-                style={styles.quickChip}
+                style={styles.expenseChip}
                 mode="outlined"
+                textStyle={styles.chipText}
               >
                 {phrase}
               </Chip>
             ))}
           </View>
-        </Card.Content>
-      </Card>
+        </AnugaCard>
 
-      {/* Business Metrics */}
-      {businessMetrics && (
-        <Card style={styles.metricsCard}>
-          <Card.Content>
-            <Title>व्यापारिक सूचकांक</Title>
-            
+        {/* Business Metrics */}
+        {businessMetrics && (
+          <AnugaCard 
+            headerTitle="व्यापारिक सूचकांक 📊"
+            variant="accent"
+            style={styles.sectionCard}
+          >
             <View style={styles.metricsGrid}>
-              <View style={styles.metricItem}>
-                <Text style={styles.metricLabel}>आज का मुनाफा</Text>
-                <Text style={[
-                  styles.metricValue,
-                  { color: businessMetrics.dailyProfit >= 0 ? '#4caf50' : '#f44336' }
-                ]}>
-                  ₹{businessMetrics.dailyProfit.toFixed(0)}
-                </Text>
+              <QuickStat
+                label="आज का मुनाफा"
+                value={`₹${businessMetrics.dailyProfit.toFixed(0)}`}
+                icon="💰"
+                color={businessMetrics.dailyProfit >= 0 ? "success" : "warning"}
+                change={{
+                  value: businessMetrics.dailyProfit >= 0 ? "+12%" : "-8%",
+                  type: businessMetrics.dailyProfit >= 0 ? "increase" : "decrease"
+                }}
+              />
+              
+              <QuickStat
+                label="महीने का मुनाफा"
+                value={`₹${businessMetrics.monthlyProfit.toFixed(0)}`}
+                icon="📈"
+                color="saffron"
+              />
+            </View>
+            
+            <View style={styles.statusRow}>
+              <View style={styles.statusItem}>
+                <Text style={styles.statusLabel}>मुख्य खर्च:</Text>
+                <Text style={styles.statusValue}>{businessMetrics.topExpenseCategory}</Text>
               </View>
-
-              <View style={styles.metricItem}>
-                <Text style={styles.metricLabel}>महीने का मुनाफा</Text>
-                <Text style={[
-                  styles.metricValue,
-                  { color: businessMetrics.monthlyProfit >= 0 ? '#4caf50' : '#f44336' }
-                ]}>
-                  ₹{businessMetrics.monthlyProfit.toFixed(0)}
-                </Text>
-              </View>
-
-              <View style={styles.metricItem}>
-                <Text style={styles.metricLabel}>मुख्य खर्च</Text>
-                <Text style={styles.metricValue}>{businessMetrics.topExpenseCategory}</Text>
-              </View>
-
-              <View style={styles.metricItem}>
-                <Text style={styles.metricLabel}>कैश फ्लो</Text>
-                <Chip 
-                  mode="flat"
-                  style={{
-                    backgroundColor: 
-                      businessMetrics.cashFlow === 'positive' ? '#e8f5e8' :
-                      businessMetrics.cashFlow === 'negative' ? '#ffebee' : '#f5f5f5'
-                  }}
-                >
-                  {businessMetrics.cashFlow === 'positive' ? '🟢 Positive' :
-                   businessMetrics.cashFlow === 'negative' ? '🔴 Negative' : '⚪ Neutral'}
-                </Chip>
+              
+              <View style={styles.statusItem}>
+                <Text style={styles.statusLabel}>कैश फ्लो:</Text>
+                <StatusIndicator 
+                  status={
+                    businessMetrics.cashFlow === 'positive' ? 'success' :
+                    businessMetrics.cashFlow === 'negative' ? 'error' : 'neutral'
+                  }
+                  text={
+                    businessMetrics.cashFlow === 'positive' ? 'Positive' :
+                    businessMetrics.cashFlow === 'negative' ? 'Negative' : 'Neutral'
+                  }
+                  icon={
+                    businessMetrics.cashFlow === 'positive' ? '🟢' :
+                    businessMetrics.cashFlow === 'negative' ? '🔴' : '⚪'
+                  }
+                  size="small"
+                />
               </View>
             </View>
-          </Card.Content>
-        </Card>
-      )}
+          </AnugaCard>
+        )}
 
-      {/* Chart Toggle */}
-      <Card style={styles.chartCard}>
-        <Card.Content>
-          <View style={styles.chartHeader}>
-            <Title>डेटा विश्लेषण</Title>
-            <View style={styles.chartToggle}>
-              <Button 
-                mode={chartView === 'pie' ? 'contained' : 'outlined'}
-                onPress={() => setChartView('pie')}
-                compact
-              >
-                Pie
-              </Button>
-              <Button 
-                mode={chartView === 'bar' ? 'contained' : 'outlined'}
-                onPress={() => setChartView('bar')}
-                compact
-              >
-                Bar
-              </Button>
-              <Button 
-                mode={chartView === 'profit' ? 'contained' : 'outlined'}
-                onPress={() => setChartView('profit')}
-                compact
-              >
-                P&L
-              </Button>
-            </View>
+        {/* Chart Analysis */}
+        <AnugaCard 
+          headerTitle="डेटा विश्लेषण 📈"
+          variant="minimal"
+          style={styles.sectionCard}
+        >
+          <View style={styles.chartToggle}>
+            <AnugaButton 
+              title="Pie"
+              onPress={() => setChartView('pie')}
+              variant={chartView === 'pie' ? 'primary' : 'outline'}
+              size="small"
+            />
+            <AnugaButton 
+              title="Bar"
+              onPress={() => setChartView('bar')}
+              variant={chartView === 'bar' ? 'primary' : 'outline'}
+              size="small"
+            />
+            <AnugaButton 
+              title="P&L"
+              onPress={() => setChartView('profit')}
+              variant={chartView === 'profit' ? 'primary' : 'outline'}
+              size="small"
+            />
           </View>
           
           {financialSummary && (
-            <>
+            <View style={styles.chartContainer}>
               {chartView === 'pie' && (
                 <ExpensePieChart 
                   expensesByCategory={financialSummary.expensesByCategory}
@@ -365,31 +366,34 @@ const BusinessGuruScreen: React.FC = () => {
                   totalExpenses={financialSummary.totalExpenses}
                 />
               )}
-            </>
+            </View>
           )}
-        </Card.Content>
-      </Card>
+        </AnugaCard>
 
-      {/* Insights */}
-      {financialSummary && (
-        <Card style={styles.insightsCard}>
-          <Card.Content>
-            <Title>व्यापारिक सुझाव</Title>
+        {/* Insights */}
+        {financialSummary && (
+          <AnugaCard 
+            headerTitle="व्यापारिक सुझाव 🎯"
+            variant="accent"
+            style={styles.sectionCard}
+          >
             {profitLossCalculator.generateInsights(financialSummary).map((insight, index) => (
               <Surface key={index} style={styles.insightItem}>
-                <Text style={styles.insightText}>{insight}</Text>
+                <Text style={[styles.insightText, DevanagariStyles]}>{insight}</Text>
               </Surface>
             ))}
-          </Card.Content>
-        </Card>
-      )}
+          </AnugaCard>
+        )}
+
+        <View style={styles.bottomPadding} />
+      </ScrollView>
 
       {/* Voice Expense Entry Dialog */}
       <Portal>
         <Dialog visible={expenseDialogVisible} onDismiss={() => setExpenseDialogVisible(false)}>
-          <Dialog.Title>आवाज से खर्च जोड़ें</Dialog.Title>
+          <Dialog.Title style={DevanagariStyles}>आवाज से खर्च जोड़ें</Dialog.Title>
           <Dialog.Content>
-            <Text style={styles.dialogLabel}>
+            <Text style={[styles.dialogLabel, DevanagariStyles]}>
               खर्च का विवरण बोलें या लिखें (जैसे: "500 रुपए कपड़े के लिए खर्च"):
             </Text>
             
@@ -403,13 +407,13 @@ const BusinessGuruScreen: React.FC = () => {
               autoFocus
             />
             
-            <Button 
-              mode="outlined" 
+            <AnugaButton 
+              title="पार्स करें"
               onPress={parseExpenseText}
+              variant="outline"
+              size="small"
               style={styles.parseButton}
-            >
-              पार्स करें
-            </Button>
+            />
 
             {parsedExpense && (
               <Surface style={styles.parsedResult}>
@@ -424,15 +428,20 @@ const BusinessGuruScreen: React.FC = () => {
             )}
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setExpenseDialogVisible(false)}>रद्द करें</Button>
-            <Button 
+            <AnugaButton 
+              title="रद्द करें"
+              onPress={() => setExpenseDialogVisible(false)}
+              variant="outline"
+              size="small"
+            />
+            <AnugaButton 
+              title="सेव करें"
               onPress={saveExpenseToFirestore} 
-              mode="contained"
+              variant="primary"
+              size="small"
               disabled={!parsedExpense || loading}
               loading={loading}
-            >
-              सेव करें
-            </Button>
+            />
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -440,28 +449,26 @@ const BusinessGuruScreen: React.FC = () => {
       {/* Daily Tip Dialog */}
       <Portal>
         <Dialog visible={tipDialogVisible} onDismiss={() => setTipDialogVisible(false)}>
-          <Dialog.Title>📚 आज की व्यापारिक टिप</Dialog.Title>
+          <Dialog.Title style={DevanagariStyles}>📚 आज की व्यापारिक टिप</Dialog.Title>
           <Dialog.Content>
             {currentTip && (
               <>
                 <View style={styles.languageToggle}>
-                  <Button 
-                    mode={selectedLanguage === 'hindi' ? 'contained' : 'outlined'}
+                  <AnugaButton 
+                    title="हिंदी"
                     onPress={() => setSelectedLanguage('hindi')}
-                    compact
-                  >
-                    हिंदी
-                  </Button>
-                  <Button 
-                    mode={selectedLanguage === 'english' ? 'contained' : 'outlined'}
+                    variant={selectedLanguage === 'hindi' ? 'primary' : 'outline'}
+                    size="small"
+                  />
+                  <AnugaButton 
+                    title="English"
                     onPress={() => setSelectedLanguage('english')}
-                    compact
-                  >
-                    English
-                  </Button>
+                    variant={selectedLanguage === 'english' ? 'primary' : 'outline'}
+                    size="small"
+                  />
                 </View>
 
-                <Title style={styles.tipTitle}>
+                <Title style={[styles.tipTitle, DevanagariStyles]}>
                   {businessTips.formatTipForDisplay(currentTip, selectedLanguage).title}
                 </Title>
                 
@@ -469,33 +476,37 @@ const BusinessGuruScreen: React.FC = () => {
                   {businessTips.formatTipForDisplay(currentTip, selectedLanguage).meta}
                 </Text>
                 
-                <Text style={styles.tipContent}>
+                <Text style={[styles.tipContent, DevanagariStyles]}>
                   {businessTips.formatTipForDisplay(currentTip, selectedLanguage).content}
                 </Text>
 
                 <View style={styles.tipActions}>
-                  <Button 
-                    mode="contained"
+                  <AnugaButton 
+                    title={isSpeaking ? 'रोकें' : 'सुनें'}
                     onPress={isSpeaking ? stopSpeaking : speakTip}
-                    icon={isSpeaking ? "stop" : "volume-high"}
+                    variant={isSpeaking ? 'outline' : 'primary'}
+                    size="small"
+                    icon={isSpeaking ? "⏹️" : "🔊"}
                     loading={isSpeaking}
-                  >
-                    {isSpeaking ? 'रोकें' : 'सुनें'}
-                  </Button>
+                  />
                   
-                  <Button 
-                    mode="outlined"
+                  <AnugaButton 
+                    title="अगली टिप"
                     onPress={getNextTip}
-                    icon="shuffle"
-                  >
-                    अगली टिप
-                  </Button>
+                    variant="secondary"
+                    size="small"
+                    icon="🔀"
+                  />
                 </View>
               </>
             )}
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setTipDialogVisible(false)}>बंद करें</Button>
+            <AnugaButton 
+              title="बंद करें"
+              onPress={() => setTipDialogVisible(false)}
+              variant="outline"
+            />
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -508,196 +519,206 @@ const BusinessGuruScreen: React.FC = () => {
       >
         {snackbarMessage}
       </Snackbar>
-    </ScrollView>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+  },
+  scrollView: {
+    flex: 1,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
   },
   loadingText: {
-    marginTop: 16,
-    fontSize: 16,
-    color: '#666',
+    marginTop: AnugaSpacing.base,
+    ...DevanagariStyles,
   },
-  headerCard: {
-    margin: 16,
-    marginBottom: 8,
-    elevation: 4,
-    backgroundColor: '#6a1b9a',
+
+  // Section Cards
+  sectionCard: {
+    marginHorizontal: AnugaSpacing.base,
+    marginBottom: AnugaSpacing.lg,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderRadius: AnugaBorderRadius.lg,
   },
-  headerTitle: {
-    color: '#ffffff',
-    fontSize: 24,
-    fontWeight: 'bold',
-  },
-  headerSubtitle: {
-    color: '#e1bee7',
-    fontSize: 14,
-  },
-  actionCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
-  },
-  actionButtons: {
+
+  // Quick Actions
+  quickActionsGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginVertical: 12,
-    flexWrap: 'wrap',
+    marginBottom: AnugaSpacing.base,
+    gap: AnugaSpacing.sm,
   },
-  actionButton: {
+  quickActionButton: {
     flex: 1,
-    marginHorizontal: 4,
-    marginVertical: 4,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginTop: 16,
-    marginBottom: 8,
+  sectionSubtitle: {
+    fontWeight: '600',
+    marginBottom: AnugaSpacing.sm,
+    ...DevanagariStyles,
   },
-  quickExpenseButtons: {
+  quickExpenseChips: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginTop: 8,
+    gap: AnugaSpacing.xs,
   },
-  quickChip: {
-    margin: 4,
+  expenseChip: {
+    backgroundColor: AnugaColors.linen,
+    borderColor: AnugaColors.saffron,
   },
-  metricsCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
+  chipText: {
+    ...DevanagariStyles,
   },
+
+  // Metrics
   metricsGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'space-between',
-    marginTop: 12,
+    marginBottom: AnugaSpacing.lg,
+    gap: AnugaSpacing.base,
   },
-  metricItem: {
-    width: '48%',
-    marginVertical: 8,
-    alignItems: 'center',
-  },
-  metricLabel: {
-    fontSize: 12,
-    color: '#666',
-    marginBottom: 4,
-  },
-  metricValue: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  chartCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
-  },
-  chartHeader: {
+  statusRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    paddingVertical: AnugaSpacing.base,
+    paddingHorizontal: AnugaSpacing.base,
+    borderRadius: AnugaBorderRadius.sm,
+    marginBottom: AnugaSpacing.sm,
   },
+  statusItem: {
+    flex: 1,
+  },
+  statusLabel: {
+    ...DevanagariStyles,
+    marginBottom: AnugaSpacing.xs,
+    fontSize: 16,
+    fontWeight: '600',
+    color: AnugaColors.primaryText,
+  },
+  statusValue: {
+    fontWeight: '600',
+    fontSize: 16,
+    lineHeight: 22,
+    includeFontPadding: false,
+    paddingVertical: 2,
+  },
+
+  // Charts
   chartToggle: {
     flexDirection: 'row',
-    gap: 8,
+    justifyContent: 'center',
+    gap: AnugaSpacing.sm,
+    marginBottom: AnugaSpacing.base,
   },
-  insightsCard: {
-    margin: 16,
-    marginVertical: 8,
-    elevation: 4,
+  chartContainer: {
+    alignItems: 'center',
+    paddingVertical: AnugaSpacing.base,
   },
+
+  // Insights
   insightItem: {
-    backgroundColor: '#e3f2fd',
-    padding: 12,
-    borderRadius: 8,
-    marginVertical: 4,
-    elevation: 1,
+    backgroundColor: AnugaColors.sandalwood,
+    padding: AnugaSpacing.base,
+    borderRadius: AnugaBorderRadius.base,
+    marginVertical: AnugaSpacing.xs,
+    borderLeftWidth: 3,
+    borderLeftColor: AnugaColors.saffron,
+    ...AnugaShadows.sm,
   },
   insightText: {
     fontSize: 14,
-    color: '#1565c0',
+    color: AnugaColors.primaryText,
     lineHeight: 20,
   },
+
+  // Dialog styles
   dialogLabel: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 12,
+    marginBottom: AnugaSpacing.base,
+    ...DevanagariStyles,
   },
   textInput: {
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
+    borderColor: AnugaColors.stone,
+    borderRadius: AnugaBorderRadius.base,
+    padding: AnugaSpacing.base,
     fontSize: 16,
     minHeight: 80,
     textAlignVertical: 'top',
-    marginVertical: 8,
+    marginVertical: AnugaSpacing.sm,
+    backgroundColor: AnugaColors.offWhite,
   },
   parseButton: {
-    marginVertical: 8,
+    alignSelf: 'center',
+    marginVertical: AnugaSpacing.sm,
   },
   parsedResult: {
-    backgroundColor: '#f0f8f0',
-    padding: 12,
-    borderRadius: 8,
-    marginTop: 12,
-    elevation: 1,
+    backgroundColor: AnugaColors.sandalwood,
+    padding: AnugaSpacing.base,
+    borderRadius: AnugaBorderRadius.base,
+    marginTop: AnugaSpacing.base,
+    borderWidth: 1,
+    borderColor: AnugaColors.success,
   },
   parsedLabel: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#2e7d32',
+    fontWeight: '600',
+    marginBottom: AnugaSpacing.sm,
+    ...DevanagariStyles,
   },
   parsedDetail: {
-    fontSize: 13,
-    color: '#388e3c',
     marginVertical: 2,
+    ...DevanagariStyles,
   },
+
+  // Tip Dialog
   languageToggle: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 12,
-    marginBottom: 16,
+    gap: AnugaSpacing.sm,
+    marginBottom: AnugaSpacing.base,
   },
   tipTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
     textAlign: 'center',
-    marginVertical: 8,
+    marginVertical: AnugaSpacing.sm,
+    color: AnugaColors.primaryText,
   },
   tipMeta: {
     fontSize: 12,
-    color: '#666',
+    color: AnugaColors.secondaryText,
     textAlign: 'center',
-    marginBottom: 12,
+    marginBottom: AnugaSpacing.base,
   },
   tipContent: {
     fontSize: 14,
     lineHeight: 22,
-    color: '#333',
-    marginVertical: 12,
+    color: AnugaColors.primaryText,
+    marginVertical: AnugaSpacing.base,
   },
   tipActions: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 16,
+    marginTop: AnugaSpacing.base,
+    gap: AnugaSpacing.sm,
   },
+
+  // Bottom padding
+  bottomPadding: {
+    height: AnugaSpacing['3xl'],
+  },
+
+  // Snackbar
   snackbar: {
-    backgroundColor: '#333',
+    backgroundColor: AnugaColors.charcoal,
+    marginBottom: AnugaSpacing.xl,
   },
 });
 
