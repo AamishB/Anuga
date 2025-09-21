@@ -15,13 +15,16 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '../config/firebase';
-import { UserProfile, Expense, Product } from '../types/firebase';
+import { UserProfile, Expense, Product, ArtisanProfile, ProductionLog, WeeklyGoals } from '../types/firebase';
 
 // Collection names
 const COLLECTIONS = {
   USERS: 'users',
   EXPENSES: 'expenses',
   PRODUCTS: 'products',
+  ARTISAN_PROFILES: 'artisan_profiles',
+  PRODUCTION_LOGS: 'production_logs',
+  WEEKLY_GOALS: 'weekly_goals',
 } as const;
 
 // ===============================
@@ -423,6 +426,243 @@ export const getTotalProductValue = async (userId: string): Promise<number> => {
     return products.reduce((total, product) => total + (product.price * product.quantity), 0);
   } catch (error) {
     console.error('Error calculating total product value:', error);
+    throw error;
+  }
+};
+
+// ===============================
+// ARTISAN PROFILE FUNCTIONS
+// ===============================
+
+export const createArtisanProfile = async (profile: Omit<ArtisanProfile, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> => {
+  try {
+    const now = new Date();
+    const profileData = {
+      ...profile,
+      createdAt: Timestamp.fromDate(now),
+      updatedAt: Timestamp.fromDate(now),
+    };
+    
+    const docRef = await addDoc(collection(firestore, COLLECTIONS.ARTISAN_PROFILES), profileData);
+    return docRef.id;
+  } catch (error) {
+    console.error('Error creating artisan profile:', error);
+    throw error;
+  }
+};
+
+export const getArtisanProfile = async (userId: string): Promise<ArtisanProfile | null> => {
+  try {
+    const q = query(
+      collection(firestore, COLLECTIONS.ARTISAN_PROFILES),
+      where('userId', '==', userId),
+      limit(1)
+    );
+    
+    const querySnapshot = await getDocs(q);
+    
+    if (!querySnapshot.empty) {
+      const doc = querySnapshot.docs[0];
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: data.createdAt.toDate(),
+        updatedAt: data.updatedAt.toDate(),
+      } as ArtisanProfile;
+    }
+    
+    return null;
+  } catch (error: any) {
+    console.error('Error getting artisan profile:', error);
+    if (error.code === 'permission-denied') {
+      return null;
+    }
+    throw error;
+  }
+};
+
+export const updateArtisanProfile = async (profileId: string, updates: Partial<Omit<ArtisanProfile, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>): Promise<void> => {
+  try {
+    const profileRef = doc(firestore, COLLECTIONS.ARTISAN_PROFILES, profileId);
+    await updateDoc(profileRef, {
+      ...updates,
+      updatedAt: Timestamp.fromDate(new Date()),
+    });
+  } catch (error) {
+    console.error('Error updating artisan profile:', error);
+    throw error;
+  }
+};
+
+// ===============================
+// PRODUCTION LOG FUNCTIONS
+// ===============================
+
+export const addProductionLog = async (log: Omit<ProductionLog, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> => {
+  try {
+    const now = new Date();
+    const logData = {
+      ...log,
+      date: Timestamp.fromDate(log.date),
+      createdAt: Timestamp.fromDate(now),
+      updatedAt: Timestamp.fromDate(now),
+    };
+    
+    const docRef = await addDoc(collection(firestore, COLLECTIONS.PRODUCTION_LOGS), logData);
+    return docRef.id;
+  } catch (error) {
+    console.error('Error adding production log:', error);
+    throw error;
+  }
+};
+
+export const getProductionLogs = async (userId: string, limitCount?: number): Promise<ProductionLog[]> => {
+  try {
+    let q = query(
+      collection(firestore, COLLECTIONS.PRODUCTION_LOGS),
+      where('userId', '==', userId),
+      orderBy('date', 'desc')
+    );
+    
+    if (limitCount) {
+      q = query(q, limit(limitCount));
+    }
+    
+    const querySnapshot = await getDocs(q);
+    const logs: ProductionLog[] = [];
+    
+    querySnapshot.forEach((doc) => {
+      const data = doc.data();
+      logs.push({
+        id: doc.id,
+        ...data,
+        date: data.date.toDate(),
+        createdAt: data.createdAt.toDate(),
+        updatedAt: data.updatedAt.toDate(),
+      } as ProductionLog);
+    });
+    
+    return logs;
+  } catch (error: any) {
+    console.error('Error getting production logs:', error);
+    if (error.code === 'permission-denied') {
+      return [];
+    }
+    throw error;
+  }
+};
+
+export const getTodayProductionLog = async (userId: string): Promise<ProductionLog | null> => {
+  try {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    const q = query(
+      collection(firestore, COLLECTIONS.PRODUCTION_LOGS),
+      where('userId', '==', userId),
+      where('date', '>=', Timestamp.fromDate(today)),
+      where('date', '<', Timestamp.fromDate(tomorrow)),
+      limit(1)
+    );
+    
+    const querySnapshot = await getDocs(q);
+    
+    if (!querySnapshot.empty) {
+      const doc = querySnapshot.docs[0];
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        date: data.date.toDate(),
+        createdAt: data.createdAt.toDate(),
+        updatedAt: data.updatedAt.toDate(),
+      } as ProductionLog;
+    }
+    
+    return null;
+  } catch (error: any) {
+    console.error('Error getting today production log:', error);
+    if (error.code === 'permission-denied') {
+      return null;
+    }
+    throw error;
+  }
+};
+
+// ===============================
+// WEEKLY GOALS FUNCTIONS
+// ===============================
+
+export const createWeeklyGoals = async (goals: Omit<WeeklyGoals, 'id' | 'createdAt' | 'updatedAt'>): Promise<string> => {
+  try {
+    const now = new Date();
+    const goalsData = {
+      ...goals,
+      weekStartDate: Timestamp.fromDate(goals.weekStartDate),
+      createdAt: Timestamp.fromDate(now),
+      updatedAt: Timestamp.fromDate(now),
+    };
+    
+    const docRef = await addDoc(collection(firestore, COLLECTIONS.WEEKLY_GOALS), goalsData);
+    return docRef.id;
+  } catch (error) {
+    console.error('Error creating weekly goals:', error);
+    throw error;
+  }
+};
+
+export const getCurrentWeekGoals = async (userId: string): Promise<WeeklyGoals | null> => {
+  try {
+    // Get start of current week (Monday)
+    const now = new Date();
+    const dayOfWeek = now.getDay();
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+    startOfWeek.setHours(0, 0, 0, 0);
+    
+    const q = query(
+      collection(firestore, COLLECTIONS.WEEKLY_GOALS),
+      where('userId', '==', userId),
+      where('weekStartDate', '==', Timestamp.fromDate(startOfWeek)),
+      limit(1)
+    );
+    
+    const querySnapshot = await getDocs(q);
+    
+    if (!querySnapshot.empty) {
+      const doc = querySnapshot.docs[0];
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        weekStartDate: data.weekStartDate.toDate(),
+        createdAt: data.createdAt.toDate(),
+        updatedAt: data.updatedAt.toDate(),
+      } as WeeklyGoals;
+    }
+    
+    return null;
+  } catch (error: any) {
+    console.error('Error getting current week goals:', error);
+    if (error.code === 'permission-denied') {
+      return null;
+    }
+    throw error;
+  }
+};
+
+export const updateWeeklyGoals = async (goalsId: string, updates: Partial<Omit<WeeklyGoals, 'id' | 'userId' | 'weekStartDate' | 'createdAt' | 'updatedAt'>>): Promise<void> => {
+  try {
+    const goalsRef = doc(firestore, COLLECTIONS.WEEKLY_GOALS, goalsId);
+    await updateDoc(goalsRef, {
+      ...updates,
+      updatedAt: Timestamp.fromDate(new Date()),
+    });
+  } catch (error) {
+    console.error('Error updating weekly goals:', error);
     throw error;
   }
 };

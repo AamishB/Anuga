@@ -136,7 +136,7 @@ anuga/
 │   ├── HomeScreen.tsx         # Dashboard with overview & logout
 │   ├── AuthScreen.tsx         # Email/Password authentication
 │   ├── VoiceAssistantScreen.tsx # AI voice assistant
-│   ├── BusinessGuruScreen.tsx # Financial intelligence
+│   ├── SkillCenterScreen.tsx # Artisan skill development center
 │   ├── DigitalDukaanScreen.tsx # Marketing suite
 │   └── SettingsScreen.tsx     # User settings & profile
 ├── services/                   # Business logic services
