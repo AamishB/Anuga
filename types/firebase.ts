@@ -8,6 +8,9 @@ export interface UserProfile {
   photoURL?: string;
   createdAt: Date;
   updatedAt: Date;
+  businessType?: string;              //new
+  monthlyEarnings?: number;
+  onboardingComplete?: boolean;
 }
 
 export interface Expense {

@@ -1,18 +1,46 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
-import { 
-  Title, 
-  Paragraph, 
+import React, { useState } from "react";
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import {
+  Title,
+  Paragraph,
   TextInput,
   Text,
   Snackbar,
   HelperText,
-  Divider
-} from 'react-native-paper';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useFirebase } from '../contexts/FirebaseContext';
-import { AnugaCard, AnugaButton } from '../components/AnugaUI';
-import { AnugaTheme, AnugaColors, AnugaSpacing, AnugaBorderRadius } from '../config/theme';
+  Divider,
+} from "react-native-paper";
+import { LinearGradient } from "expo-linear-gradient";
+import { useFirebase } from "../contexts/FirebaseContext";
+import { AnugaCard, AnugaButton } from "../components/AnugaUI";
+import {
+  AnugaTheme,
+  AnugaColors,
+  AnugaSpacing,
+  AnugaBorderRadius,
+} from "../config/theme";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+
+type OnboardingStackParamList = {
+  Auth: undefined;
+  BusinessType: undefined;
+  Earnings: { businessType: string };
+  Finish: { businessType: string; monthlyEarnings: number };
+  Home: undefined;
+};
+
+type AuthScreenNavigationProp = NativeStackNavigationProp<
+  OnboardingStackParamList,
+  "Auth"
+>;
+
+const navigation = useNavigation<AuthScreenNavigationProp>();
 
 interface FormData {
   name: string;
@@ -34,14 +62,14 @@ const AuthScreen: React.FC = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [formData, setFormData] = useState<FormData>({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: ''
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [snackbarVisible, setSnackbarVisible] = useState(false);
-  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarMessage, setSnackbarMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
   const showSnackbar = (message: string) => {
@@ -59,28 +87,28 @@ const AuthScreen: React.FC = () => {
 
     // Email validation
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = "Email is required";
     } else if (!validateEmail(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = "Please enter a valid email address";
     }
 
     // Password validation
     if (!formData.password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = "Password is required";
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = "Password must be at least 6 characters";
     }
 
     // Sign up specific validations
     if (isSignUp) {
       if (!formData.name.trim()) {
-        newErrors.name = 'Full name is required';
+        newErrors.name = "Full name is required";
       } else if (formData.name.trim().length < 2) {
-        newErrors.name = 'Full name must be at least 2 characters';
+        newErrors.name = "Full name must be at least 2 characters";
       }
 
       if (formData.password !== formData.confirmPassword) {
-        newErrors.confirmPassword = 'Passwords do not match';
+        newErrors.confirmPassword = "Passwords do not match";
       }
     }
 
@@ -93,54 +121,57 @@ const AuthScreen: React.FC = () => {
 
     try {
       setErrors({});
-      
+
       if (isSignUp) {
         await signUp({
           name: formData.name.trim(),
           email: formData.email.trim().toLowerCase(),
-          password: formData.password
+          password: formData.password,
         });
-        showSnackbar('Account created successfully! Please check your email for verification.');
+        showSnackbar(
+          "Account created successfully! Please check your email for verification."
+        );
+        navigation.replace("BusinessType");
       } else {
         await signIn({
           email: formData.email.trim().toLowerCase(),
-          password: formData.password
+          password: formData.password,
         });
-        showSnackbar('Welcome back!');
+        showSnackbar("Welcome back!");
       }
     } catch (error: any) {
-      console.error('Auth error:', error);
+      console.error("Auth error:", error);
       setErrors({ general: error.message });
     }
   };
 
   const handleForgotPassword = async () => {
     if (!formData.email.trim()) {
-      setErrors({ email: 'Please enter your email address' });
+      setErrors({ email: "Please enter your email address" });
       return;
     }
 
     if (!validateEmail(formData.email)) {
-      setErrors({ email: 'Please enter a valid email address' });
+      setErrors({ email: "Please enter a valid email address" });
       return;
     }
 
     try {
       setErrors({});
       await resetPassword(formData.email.trim().toLowerCase());
-      showSnackbar('Password reset email sent! Please check your inbox.');
+      showSnackbar("Password reset email sent! Please check your inbox.");
       setShowForgotPassword(false);
     } catch (error: any) {
-      console.error('Reset password error:', error);
+      console.error("Reset password error:", error);
       setErrors({ general: error.message });
     }
   };
 
   const updateFormData = (field: keyof FormData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({ ...prev, [field]: value }));
     // Clear specific field error when user starts typing
     if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
+      setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
   };
 
@@ -149,10 +180,10 @@ const AuthScreen: React.FC = () => {
     setShowForgotPassword(false);
     setErrors({});
     setFormData({
-      name: '',
+      name: "",
       email: formData.email, // Keep email when switching
-      password: '',
-      confirmPassword: ''
+      password: "",
+      confirmPassword: "",
     });
   };
 
@@ -162,9 +193,9 @@ const AuthScreen: React.FC = () => {
         colors={[AnugaColors.cream, AnugaColors.sandalwood]}
         style={styles.container}
       >
-        <KeyboardAvoidingView 
-          style={styles.keyboardContainer} 
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        <KeyboardAvoidingView
+          style={styles.keyboardContainer}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
           <ScrollView contentContainerStyle={styles.scrollContainer}>
             <View style={styles.logoContainer}>
@@ -182,7 +213,7 @@ const AuthScreen: React.FC = () => {
               <TextInput
                 label="ईमेल एड्रेस"
                 value={formData.email}
-                onChangeText={(value) => updateFormData('email', value)}
+                onChangeText={(value) => updateFormData("email", value)}
                 mode="outlined"
                 style={styles.input}
                 keyboardType="email-address"
@@ -204,7 +235,7 @@ const AuthScreen: React.FC = () => {
                 <Text style={styles.errorText}>{errors.general}</Text>
               )}
 
-              <AnugaButton 
+              <AnugaButton
                 title="रीसेट ईमेल भेजें"
                 onPress={handleForgotPassword}
                 variant="primary"
@@ -216,7 +247,7 @@ const AuthScreen: React.FC = () => {
                 style={styles.submitButton}
               />
 
-              <AnugaButton 
+              <AnugaButton
                 title="साइन इन पर वापस जाएं"
                 onPress={() => setShowForgotPassword(false)}
                 variant="outline"
@@ -243,9 +274,9 @@ const AuthScreen: React.FC = () => {
       colors={[AnugaColors.cream, AnugaColors.sandalwood]}
       style={styles.container}
     >
-      <KeyboardAvoidingView 
-        style={styles.keyboardContainer} 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      <KeyboardAvoidingView
+        style={styles.keyboardContainer}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
         <ScrollView contentContainerStyle={styles.scrollContainer}>
           <View style={styles.logoContainer}>
@@ -256,13 +287,12 @@ const AuthScreen: React.FC = () => {
 
           <AnugaCard variant="minimal" style={styles.authCard}>
             <Title style={styles.title}>
-              {isSignUp ? 'नया खाता बनाएं 🚀' : 'वापस स्वागत है �'}
+              {isSignUp ? "नया खाता बनाएं 🚀" : "वापस स्वागत है �"}
             </Title>
             <Paragraph style={styles.subtitle}>
-              {isSignUp 
-                ? 'अपनी व्यापारिक यात्रा शुरू करें और अपने वित्त को ट्रैक करें'
-                : 'अपने वित्तीय डैशबोर्ड में साइन इन करें'
-              }
+              {isSignUp
+                ? "अपनी व्यापारिक यात्रा शुरू करें और अपने वित्त को ट्रैक करें"
+                : "अपने वित्तीय डैशबोर्ड में साइन इन करें"}
             </Paragraph>
 
             {isSignUp && (
@@ -270,7 +300,7 @@ const AuthScreen: React.FC = () => {
                 <TextInput
                   label="पूरा नाम"
                   value={formData.name}
-                  onChangeText={(value) => updateFormData('name', value)}
+                  onChangeText={(value) => updateFormData("name", value)}
                   mode="outlined"
                   style={styles.input}
                   autoCapitalize="words"
@@ -292,7 +322,7 @@ const AuthScreen: React.FC = () => {
             <TextInput
               label="ईमेल एड्रेस"
               value={formData.email}
-              onChangeText={(value) => updateFormData('email', value)}
+              onChangeText={(value) => updateFormData("email", value)}
               mode="outlined"
               style={styles.input}
               keyboardType="email-address"
@@ -313,11 +343,11 @@ const AuthScreen: React.FC = () => {
             <TextInput
               label="पासवर्ड"
               value={formData.password}
-              onChangeText={(value) => updateFormData('password', value)}
+              onChangeText={(value) => updateFormData("password", value)}
               mode="outlined"
               style={styles.input}
               secureTextEntry={!showPassword}
-              autoComplete={isSignUp ? 'new-password' : 'current-password'}
+              autoComplete={isSignUp ? "new-password" : "current-password"}
               error={!!errors.password}
               theme={{
                 colors: {
@@ -326,8 +356,8 @@ const AuthScreen: React.FC = () => {
                 },
               }}
               right={
-                <TextInput.Icon 
-                  icon={showPassword ? 'eye-off' : 'eye'} 
+                <TextInput.Icon
+                  icon={showPassword ? "eye-off" : "eye"}
                   onPress={() => setShowPassword(!showPassword)}
                 />
               }
@@ -341,7 +371,9 @@ const AuthScreen: React.FC = () => {
                 <TextInput
                   label="पासवर्ड दोबारा डालें"
                   value={formData.confirmPassword}
-                  onChangeText={(value) => updateFormData('confirmPassword', value)}
+                  onChangeText={(value) =>
+                    updateFormData("confirmPassword", value)
+                  }
                   mode="outlined"
                   style={styles.input}
                   secureTextEntry={!showPassword}
@@ -364,12 +396,12 @@ const AuthScreen: React.FC = () => {
               <Text style={styles.errorText}>{errors.general}</Text>
             )}
 
-            <AnugaButton 
-              title={isSignUp ? 'खाता बनाएं' : 'साइन इन करें'}
+            <AnugaButton
+              title={isSignUp ? "खाता बनाएं" : "साइन इन करें"}
               onPress={handleSubmit}
               variant="primary"
               size="large"
-              icon={isSignUp ? '🚀' : '🔑'}
+              icon={isSignUp ? "🚀" : "🔑"}
               loading={loading}
               disabled={loading}
               fullWidth
@@ -377,7 +409,7 @@ const AuthScreen: React.FC = () => {
             />
 
             {!isSignUp && (
-              <AnugaButton 
+              <AnugaButton
                 title="पासवर्ड भूल गए?"
                 onPress={() => setShowForgotPassword(true)}
                 variant="minimal"
@@ -387,10 +419,11 @@ const AuthScreen: React.FC = () => {
 
             <Divider style={styles.divider} />
 
-            <AnugaButton 
-              title={isSignUp 
-                ? 'पहले से खाता है? साइन इन करें' 
-                : "खाता नहीं है? साइन अप करें"
+            <AnugaButton
+              title={
+                isSignUp
+                  ? "पहले से खाता है? साइन इन करें"
+                  : "खाता नहीं है? साइन अप करें"
               }
               onPress={switchMode}
               variant="outline"
@@ -421,13 +454,13 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     flexGrow: 1,
-    justifyContent: 'center',
+    justifyContent: "center",
     paddingHorizontal: AnugaSpacing.lg,
     paddingVertical: AnugaSpacing.xl,
   },
   logoContainer: {
-    alignItems: 'center',
-    marginBottom: AnugaSpacing['3xl'],
+    alignItems: "center",
+    marginBottom: AnugaSpacing["3xl"],
     paddingTop: AnugaSpacing.xl,
   },
   logo: {
@@ -436,18 +469,18 @@ const styles = StyleSheet.create({
   },
   appName: {
     fontSize: 36,
-    fontWeight: '800',
+    fontWeight: "800",
     color: AnugaColors.saffron,
     marginBottom: AnugaSpacing.xs,
-    textShadowColor: 'rgba(0, 0, 0, 0.1)',
+    textShadowColor: "rgba(0, 0, 0, 0.1)",
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 2,
   },
   appTagline: {
     fontSize: 16,
     color: AnugaColors.secondaryText,
-    fontWeight: '500',
-    textAlign: 'center',
+    fontWeight: "500",
+    textAlign: "center",
   },
   authCard: {
     marginHorizontal: 0,
@@ -457,14 +490,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: AnugaSpacing.lg,
   },
   title: {
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: AnugaSpacing.sm,
     fontSize: 24,
-    fontWeight: '700',
+    fontWeight: "700",
     color: AnugaColors.primaryText,
   },
   subtitle: {
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: AnugaSpacing.xl,
     color: AnugaColors.secondaryText,
     fontSize: 15,
@@ -472,7 +505,7 @@ const styles = StyleSheet.create({
   },
   input: {
     marginBottom: AnugaSpacing.xs,
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
   },
   submitButton: {
     marginTop: AnugaSpacing.base,
@@ -480,7 +513,7 @@ const styles = StyleSheet.create({
   },
   forgotButton: {
     marginVertical: AnugaSpacing.xs,
-    alignSelf: 'center',
+    alignSelf: "center",
   },
   divider: {
     marginVertical: AnugaSpacing.lg,
@@ -491,10 +524,10 @@ const styles = StyleSheet.create({
   },
   errorText: {
     color: AnugaColors.error,
-    textAlign: 'center',
+    textAlign: "center",
     marginBottom: AnugaSpacing.base,
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: "500",
   },
   snackbar: {
     backgroundColor: AnugaColors.charcoal,
