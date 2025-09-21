@@ -278,7 +278,7 @@ export const ScreenConfigs = {
     accentColor: AnugaColors.indigo,
   },
   
-  businessGuru: {
+  skillCenter: {
     background: AnugaColors.cream,
     headerBackground: AnugaCommonStyles.gradients.saffronGradient,
     cardBackground: AnugaColors.offWhite,
