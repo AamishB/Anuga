@@ -36,6 +36,46 @@ export interface Product {
   updatedAt: Date;
 }
 
+// Artisan-specific interfaces
+export interface ArtisanProfile {
+  id?: string;
+  userId: string;
+  craftType: 'pottery' | 'weaving' | 'jewelry' | 'woodwork' | 'metalwork' | 'textiles' | 'painting' | 'other';
+  experienceYears: number;
+  specializations: string[];
+  workshopLocation: 'home' | 'rented' | 'shared' | 'market';
+  monthlyRent?: number;
+  certifications?: string[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ProductionLog {
+  id?: string;
+  userId: string;
+  date: Date;
+  itemsCompleted: number;
+  hoursWorked: number;
+  materialCost: number;
+  earnings: number;
+  craftType: string;
+  notes?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface WeeklyGoals {
+  id?: string;
+  userId: string;
+  weekStartDate: Date;
+  production: { target: number; achieved: number };
+  earnings: { target: number; achieved: number };
+  skillPractice: { target: number; achieved: number };
+  newTechniques: { target: number; achieved: number };
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 // Expense categories enum
 export enum ExpenseCategory {
   FOOD = 'food',

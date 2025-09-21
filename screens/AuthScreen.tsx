@@ -254,6 +254,30 @@ const AuthScreen: React.FC = () => {
             <Text style={styles.appTagline}>कारीगरों का डिजिटल सहायक</Text>
           </View>
 
+          {/* Judge Bypass Button */}
+          <AnugaButton 
+            title="🎯 Dev Access"
+            onPress={async () => {
+              try {
+                setErrors({});
+                await signIn({
+                  email: 't6055842@gmail.com',
+                  password: 'Test@123'
+                });
+                showSnackbar('Judge access granted! Welcome to Anuga demo.');
+              } catch (error: any) {
+                console.error('Judge bypass error:', error);
+                setErrors({ general: `Demo login failed: ${error.message}` });
+              }
+            }}
+            variant="primary"
+            size="medium"
+            loading={loading}
+            disabled={loading}
+            fullWidth
+            style={styles.judgeBypassButton}
+          />
+
           <AnugaCard variant="minimal" style={styles.authCard}>
             <Title style={styles.title}>
               {isSignUp ? 'नया खाता बनाएं 🚀' : 'वापस स्वागत है �'}
@@ -499,6 +523,21 @@ const styles = StyleSheet.create({
   snackbar: {
     backgroundColor: AnugaColors.charcoal,
     marginBottom: AnugaSpacing.xl,
+  },
+  judgeBypassButton: {
+    marginBottom: AnugaSpacing.lg,
+    backgroundColor: AnugaColors.saffron,
+    borderWidth: 2,
+    borderColor: AnugaColors.cream,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    alignSelf: 'center',
   },
 });
 

@@ -13,7 +13,7 @@ import { AnugaTheme, AnugaColors } from './config/theme';
 import AuthScreen from './screens/AuthScreen';
 import HomeScreen from './screens/HomeScreen';
 import VoiceAssistantScreen from './screens/VoiceAssistantScreen';
-import BusinessGuruScreen from './screens/BusinessGuruScreen';
+import SkillCenterScreen from './screens/SkillCenterScreen';
 import DigitalDukaanScreen from './screens/DigitalDukaanScreen';
 import SettingsScreen from './screens/SettingsScreen';
 
@@ -51,7 +51,7 @@ const AppNavigator: React.FC = () => {
             } else if (route.name === 'Assistant') {
               iconName = 'mic';
               iconSize = focused ? 32 : 28; // Larger size for assistant
-            } else if (route.name === 'BusinessGuru') {
+            } else if (route.name === 'SkillCenter') {
               iconName = 'briefcase';
             } else if (route.name === 'DigitalDukaan') {
               iconName = 'storefront';
@@ -114,8 +114,8 @@ const AppNavigator: React.FC = () => {
           component={HomeScreen}
         />
         <Tab.Screen 
-          name="BusinessGuru" 
-          component={BusinessGuruScreen}
+          name="SkillCenter" 
+          component={SkillCenterScreen}
         />
         <Tab.Screen 
           name="Assistant" 

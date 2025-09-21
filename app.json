@@ -23,8 +23,10 @@
         "NSSpeechRecognitionUsageDescription": "This app uses speech recognition for voice commands.",
         "NSMicrophoneUsageDescription": "This app uses the microphone for voice recognition.",
         "UIStatusBarHidden": true,
-        "UIViewControllerBasedStatusBarAppearance": false
-      }
+        "UIViewControllerBasedStatusBarAppearance": false,
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "bundleIdentifier": "com.aamishb.anuga"
     },
     "android": {
       "adaptiveIcon": {
@@ -41,7 +43,8 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE"
-      ]
+      ],
+      "package": "com.aamishb.anuga"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -49,6 +52,11 @@
     },
     "plugins": [
       "expo-web-browser"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "e4c4e5ea-c265-4d98-b68c-6147dedd8e80"
+      }
+    }
   }
 }
