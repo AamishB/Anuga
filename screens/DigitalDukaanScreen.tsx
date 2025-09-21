@@ -530,7 +530,7 @@ ${userStory}
       await new Promise(resolve => setTimeout(resolve, 1000));
       // IMPORTANT: Replace these with paths to your other local images
       const newImages = [
-        require('../../images/art2.jpg'),
+        require('../images/art2.jpg'),
         require('../../images/art3.jpg'),
       ];
       setGeneratedImages(newImages);
@@ -547,7 +547,7 @@ ${userStory}
   const pickImages = async () => {
     try {
       setProductImages([
-        require('../../images/art1.jpg'),
+        require('../images/art1.jpg'),
       ]);
       showSnackbar(isEnglish ? 'Default images loaded!' : 'डिफ़ॉल्ट इमेज लोड हो गईं!');
     } catch (error) {
