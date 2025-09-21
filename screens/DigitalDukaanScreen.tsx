@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   View, 
   StyleSheet, 
@@ -26,7 +26,7 @@ import {
   Portal,
   Modal
 } from 'react-native-paper';
-import Video from 'react-native-video';
+import { Video, ResizeMode } from 'expo-av';
 
 // Mock Firebase Context
 const mockFirebaseContext = {
@@ -319,6 +319,8 @@ const DigitalDukaanScreen: React.FC = () => {
 
   const [isVideoModalVisible, setVideoModalVisible] = useState(false);
   const [videoUri, setVideoUri] = useState<any>(null);
+
+  const videoRef = useRef(null);
 
   const [enlargedImageUri, setEnlargedImageUri] = useState<string | null>(null);
   const [isImageModalVisible, setImageModalVisible] = useState(false);
@@ -1153,12 +1155,13 @@ ${userStory}
             <Title style={styles.modalTitle}>{t('videoPlayback')}</Title>
             {videoUri && (
               <Video
+                ref={videoRef}
                 source={videoUri}
                 style={styles.videoPlayer}
-                controls={true}
-                resizeMode="contain"
-                onError={(e: any) => {
-                  console.log('Video Error:', e);
+                useNativeControls
+                resizeMode={ResizeMode.CONTAIN}
+                onError={(error) => {
+                  console.log('Video Error:', error);
                   showSnackbar('Error playing video.');
                 }}
               />
