@@ -9,7 +9,7 @@
 
 ## 📱 App Overview
 
-Anuga is a modern financial assistant app that combines **voice AI technology**, **business intelligence**, and **digital marketing tools** to help artisans and small businesses thrive in the digital economy. Built with React Native and Expo, it features Hindi language support and intuitive interfaces designed for the Indian market.
+Anuga is a modern financial assistant app that combines **voice AI technology**, **sustainable development**, and **digital marketing tools** to help artisans and small businesses thrive in the digital economy. Built with React Native and Expo, it features Hindi language support and intuitive interfaces designed for the Indian market.
 
 ## ✨ Key Features
 
@@ -27,19 +27,20 @@ Anuga is a modern financial assistant app that combines **voice AI technology**,
 - **Text-to-Speech Responses** in Hindi for accessibility
 - **Animated UI** with pulse effects and real-time status indicators
 
-### 💼 **Business Guru - Financial Intelligence**
-- **Automated Profit/Loss Calculator**: Real-time financial analysis
-- **Voice-Based Expense Tracking** with natural language parsing
-- **Interactive Charts**: Pie, Bar, and P&L visualizations using react-native-chart-kit
-- **Business Insights**: AI-generated recommendations in Hindi
-- **Daily Business Tips**: 2-minute lessons with TTS support
+### 💼 **SkillCenter - Sustainable Skill Development**
+- **Automated Profit/Loss Calculator**: Provides real-time financial analysis with actionable insights.
+- **Voice-Based Expense Tracking**: Supports natural language parsing for quick and accurate expense entries.
+- **Interactive Charts**: Includes Pie, Bar, and Profit & Loss visualizations powered by react-native-chart-kit.
+- **Business Insights**: Generates AI-driven recommendations in Hindi to improve financial outcomes.
+- **Daily Business Tips**: Offers 2-minute lessons with text-to-speech (TTS) support for easy learning.
 
 ### 🏪 **Digital Dukaan - Marketing Suite**
 - **Product Setup Screen**: Complete product entry with Firestore integration
 - **AI Description Generator**: Bilingual marketing copy (Hindi + English)
 - **Multi-Platform Integration**: Amazon, Flipkart, Etsy demo connections
 - **Shipping Calculator**: Smart cost estimation with pin code-based delivery times
-- **Marketing Tips**: Professional business advice and best practices
+- **AI Photo Enhancer**:Enhances the photos to be uploaded different platforms.
+- **AI Video Generator**: Generates a video based on photos provided by the artisans to be used for social media engagement.
 
 ### ⚙️ **Settings & Profile Management**
 - **User Profile Editing** with real-time updates
@@ -62,6 +63,7 @@ Anuga is a modern financial assistant app that combines **voice AI technology**,
 - **Dialogflow ES** for natural language processing
 - **Expo Speech** for text-to-speech functionality
 - **Custom voice parsing** service for expense entry
+- **Google Cloud Services** for Speech-to-Text and Text-to-Speech
 
 ### **State Management**
 - **React Context API** for global state management
@@ -124,6 +126,7 @@ EXPO_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
 EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
 EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789
 EXPO_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abcdef123456
+EXPO_PUBLIC_FIREBASE_WEB_CLIENT_ID=your-web-client-id
 ```
 
 5. Update Firestore security rules using the provided `firestore.rules` file
@@ -141,13 +144,15 @@ anuga/
 │   └── SettingsScreen.tsx     # User settings & profile
 ├── services/                   # Business logic services
 │   ├── auth.ts               # Email/password authentication
-│   ├── dialogflow.ts          # AI conversation service
-│   ├── voiceExpenseParser.ts  # Voice-to-expense conversion
-│   ├── profitLossCalculator.ts # Financial calculations
-│   ├── businessTips.ts        # Daily business advice
-│   └── firebase.ts            # Firestore CRUD operations
+│   ├── firebase.ts            # Firestore CRUD operations
+│   ├── geminiAI.ts            # AI integration
+│   ├── googleCloudSTT.ts      # Speech-to-text service
+│   ├── googleCloudTTS.ts      # Text-to-speech service
+│   └── voiceAssistantOrchestrator.ts # Voice assistant logic
 ├── components/                 # Reusable UI components
-│   └── Charts.tsx             # Chart components
+│   ├── AnugaUI.tsx           # Custom UI components
+│   ├── Charts.tsx            # Chart components
+│   └── ConversationView.tsx  # Conversation UI
 ├── contexts/                   # React Context providers
 │   └── FirebaseContext.tsx    # Firebase state management
 ├── types/                      # TypeScript interfaces
@@ -241,14 +246,6 @@ export const createUserProfile = async (profile: UserProfile) => {
 };
 ```
 
-## 📊 App Performance
-
-- **Bundle Size**: ~15MB (includes chart libraries)
-- **Load Time**: <2s on modern devices
-- **Offline Support**: Core features work without internet
-- **Memory Usage**: <100MB typical usage
-- **Battery Optimized**: Efficient state management
-
 ## 🎨 Design Philosophy
 
 - **Hindi-First**: Primary language support for Indian users
@@ -274,18 +271,6 @@ We welcome contributions! Here's how to get started:
 - Include error handling and loading states
 - Test on both Android and iOS
 
-## � Production Ready
-
-This project is designed for real-world use:
-
-✅ **Secure Authentication** - Email/password with Firebase Auth  
-✅ **Team Collaboration** - Multi-user support with shared data  
-✅ **Professional UI/UX** - Material Design with Hindi support  
-✅ **Real-time Sync** - Firebase Firestore integration  
-✅ **Error Handling** - Robust error management and user feedback  
-✅ **Type Safety** - Full TypeScript implementation  
-✅ **Mobile Optimized** - Perfect performance on iOS and Android  
-
 ## 🔧 Configuration
 
 ### **📁 Environment Variables**
@@ -294,12 +279,7 @@ All Firebase configuration is managed through environment variables:
 **� Required Variables:**
 ```bash
 # Create .env file in project root
-EXPO_PUBLIC_FIREBASE_API_KEY=your-api-key
-EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-EXPO_PUBLIC_FIREBASE_PROJECT_ID=your-project-id
-EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
-EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=123456789
-EXPO_PUBLIC_FIREBASE_APP_ID=1:123456789:web:abcdef123456
+#replicate the .env.example
 ```
 
 **🚀 Quick Setup:**
@@ -344,10 +324,18 @@ service cloud.firestore {
   "react-native-paper": "^5.14.5",
   "firebase": "^12.2.1",
   "react-native-chart-kit": "^6.12.0",
-  "@react-native-voice/voice": "^3.2.4",
+  "@google-cloud/speech": "^7.2.0",
+  "@google-cloud/text-to-speech": "^5.5.0",
+  "@google/generative-ai": "^0.21.0",
   "expo-speech": "~14.0.7",
-  "@react-navigation/native": "^7.1.17",
-  "@react-navigation/bottom-tabs": "^7.4.7"
+  "expo-audio": "^1.0.0",
+  "expo-blur": "^15.0.7",
+  "expo-crypto": "~15.0.7",
+  "expo-document-picker": "~14.0.7",
+  "expo-file-system": "~19.0.14",
+  "expo-haptics": "^15.0.7",
+  "expo-linear-gradient": "^15.0.7",
+  "expo-web-browser": "~15.0.7"
 }
 ```
 
@@ -365,29 +353,8 @@ service cloud.firestore {
 - Multi-platform marketplace integration
 - Smart shipping cost calculations
 
-### **For Developers**
-- Modern React Native architecture
-- Firebase integration patterns
-- Voice processing implementation
-- Chart and data visualization
-
 ## 📄 License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- **Expo Team** for the amazing development platform
-- **Firebase** for backend-as-a-service
-- **React Native Paper** for Material Design components
-- **Indian Artisan Community** for inspiration and feedback
-
-## 📞 Contact & Support
-
-- **GitHub Issues**: For bugs and feature requests
-- **Pull Requests**: We welcome contributions!
-- **Discussions**: Share ideas and ask questions
-
 ---
-
 **Built with ❤️ for the Indian artisan community**
