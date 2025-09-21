@@ -1,33 +1,20 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, Alert, Animated, Vibration, Dimensions, TouchableOpacity, Modal } from 'react-native';
+import { View, StyleSheet, ScrollView, Animated, Dimensions, TouchableOpacity, Modal } from 'react-native';
 import { 
   Text,
   ActivityIndicator,
-  Surface,
-  IconButton,
   Snackbar
 } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
 import { useFirebase } from '../contexts/FirebaseContext';
-import dialogflowService from '../services/dialogflow';
-import voiceExpenseParser from '../services/voiceExpenseParser';
-import { addExpense } from '../services/firebase';
+import { voiceAssistantOrchestrator, VoiceInteractionResult } from '../services/voiceAssistantOrchestrator';
+import type { VoiceAssistantState } from '../services/voiceAssistantOrchestrator';
 import ConversationView from '../components/ConversationView';
 import { AnugaColors, AnugaSpacing, AnugaBorderRadius, AnugaShadows, DevanagariStyles } from '../config/theme';
 
 const { width, height } = Dimensions.get('window');
-
-// Voice recognition simulation for Expo compatibility
-interface VoiceAssistantState {
-  isListening: boolean;
-  isSpeaking: boolean;
-  isProcessing: boolean;
-  currentText: string;
-  isActive: boolean;
-}
 
 interface ConversationMessage {
   id: string;
@@ -40,20 +27,17 @@ interface ConversationMessage {
 const VoiceAssistantScreen: React.FC = () => {
   const { user } = useFirebase();
   
-  // Voice assistant state
-  const [state, setState] = useState<VoiceAssistantState>({
-    isListening: false,
-    isSpeaking: false,
-    isProcessing: false,
-    currentText: '',
-    isActive: false
-  });
+  // Voice assistant state from orchestrator
+  const [assistantState, setAssistantState] = useState<VoiceAssistantState>(
+    voiceAssistantOrchestrator.getState()
+  );
   
   // Conversation and UI state
   const [conversation, setConversation] = useState<ConversationMessage[]>([]);
   const [snackbarVisible, setSnackbarVisible] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [conversationModalVisible, setConversationModalVisible] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   
   // Enhanced animation refs
   const pulseAnimation = useRef(new Animated.Value(1)).current;
@@ -64,6 +48,72 @@ const VoiceAssistantScreen: React.FC = () => {
   const scrollViewRef = useRef<ScrollView>(null);
   
   useEffect(() => {
+    initializeVoiceAssistant();
+    setupAnimations();
+    
+    // Setup status listener
+    const statusListener = (state: VoiceAssistantState) => {
+      setAssistantState(state);
+    };
+    
+    voiceAssistantOrchestrator.addStatusListener(statusListener);
+    
+    // Cleanup on unmount
+    return () => {
+      voiceAssistantOrchestrator.removeStatusListener(statusListener);
+      voiceAssistantOrchestrator.cleanup();
+    };
+  }, []);
+  
+  useEffect(() => {
+    if (isInitialized && conversation.length === 0) {
+      // Add welcome message after initialization
+      setTimeout(() => {
+        addMessage('assistant', 'नमस्ते! मैं अनुगा हूँ, आपका AI असिस्टेंट। मैं Google Cloud AI से powered हूँ और आपके खर्च ट्रैक करने तथा व्यापारिक सलाह देने में मदद कर सकता हूँ। कैसे मदद करूं?', true);
+      }, 1000);
+    }
+  }, [isInitialized]);
+
+  const initializeVoiceAssistant = async () => {
+    try {
+      console.log('🚀 Initializing Voice Assistant with Google Cloud AI...');
+      
+      // Create a simple user object for the orchestrator if Firebase user exists
+      let simpleUser = undefined;
+      if (user) {
+        simpleUser = {
+          uid: user.uid,
+          name: user.displayName || 'User',
+          email: user.email || '',
+          businessType: 'Artisan',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+      }
+      
+      const success = await voiceAssistantOrchestrator.initialize(simpleUser);
+      
+      if (success) {
+        setIsInitialized(true);
+        showSnackbar('🤖 AI Assistant ready!');
+        console.log('✅ Voice Assistant initialized successfully');
+      } else {
+        showSnackbar('⚠️ AI services partially available');
+        setIsInitialized(true); // Still allow usage with fallback
+      }
+      
+      // Log service availability
+      const serviceStatus = voiceAssistantOrchestrator.getServiceStatus();
+      console.log('📊 Service Status:', serviceStatus);
+      
+    } catch (error) {
+      console.error('❌ Failed to initialize Voice Assistant:', error);
+      showSnackbar('❌ Initialization failed');
+      setIsInitialized(true); // Allow fallback usage
+    }
+  };
+
+  const setupAnimations = () => {
     // Initial entrance animation
     Animated.parallel([
       Animated.timing(scaleAnimation, {
@@ -82,21 +132,11 @@ const VoiceAssistantScreen: React.FC = () => {
         useNativeDriver: true,
       }),
     ]).start();
-    
-    // Add welcome message
-    setTimeout(() => {
-      addMessage('assistant', 'नमस्ते! मैं आपका AI असिस्टेंट हूँ। मैं आपके खर्च ट्रैक करने और व्यापारिक सलाह देने में मदद कर सकता हूँ। कैसे मदद करूं?', true);
-    }, 1200);
-    
-    // Auto sign-in anonymously if no user is authenticated
-    if (!user) {
-      console.log('User not authenticated - demo mode');
-    }
-  }, [user]);
+  };
 
   // Enhanced animation effects
   useEffect(() => {
-    if (state.isListening) {
+    if (assistantState.isListening) {
       // Pulse and wave animations for listening
       const pulseSequence = Animated.loop(
         Animated.sequence([
@@ -126,7 +166,7 @@ const VoiceAssistantScreen: React.FC = () => {
         waveSequence.stop();
       };
     }
-  }, [state.isListening]);
+  }, [assistantState.isListening]);
 
   // Helper to show snackbar
   const showSnackbar = (message: string) => {
@@ -148,164 +188,185 @@ const VoiceAssistantScreen: React.FC = () => {
     ]);
   };
 
-  // Start listening (simulated)
-  const startListening = () => {
-    setState(prev => ({ ...prev, isListening: true, isActive: true, currentText: '', isProcessing: false }));
-    showSnackbar('🎤 बोलना शुरू करें...');
-    Vibration.vibrate(50);
-    // Simulate voice input after delay
-    setTimeout(() => {
-      const simulatedText = 'आज 100 रुपए खाना खर्च किया';
-      setState(prev => ({ ...prev, isListening: false, currentText: simulatedText, isProcessing: true }));
-      processVoiceCommand(simulatedText);
-    }, 2000);
-  };
-
-  // Stop listening
-  const stopListening = () => {
-    setState(prev => ({ ...prev, isListening: false }));
-    showSnackbar('🎤 सुनना बंद किया');
-  };
-
-  // Process voice command
-  const processVoiceCommand = async (voiceText: string) => {
-    addMessage('user', voiceText);
-    setState(prev => ({ ...prev, isProcessing: true }));
+  // Start voice interaction using orchestrator
+  const startVoiceInteraction = async () => {
     try {
-      if (voiceText.includes('रुपए') || voiceText.includes('खर्च') || voiceText.includes('rupees')) {
-        await handleExpenseEntry(voiceText);
-      } else {
-        await handleGeneralQuery(voiceText);
+      if (!isInitialized) {
+        showSnackbar('⚠️ AI Assistant initializing...');
+        return;
       }
-    } catch (error) {
-      console.error('Voice command processing error:', error);
-      const errorResponse = 'मुझे समझने में समस्या हुई। कृपया पुनः प्रयास करें।';
-      addMessage('assistant', errorResponse, true);
-      speakResponse(errorResponse, true);
-    } finally {
-      setState(prev => ({ ...prev, isProcessing: false }));
-    }
-  };
 
-  const handleExpenseEntry = async (voiceText: string) => {
-    try {
-      // Parse expense from voice text
-      const parsedExpense = voiceExpenseParser.parseExpense(voiceText);
-      const validation = voiceExpenseParser.validateExpense(parsedExpense);
+      if (assistantState.isActive) {
+        showSnackbar('🎤 Already listening...');
+        return;
+      }
+
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      showSnackbar('🎤 बोलना शुरू करें...');
       
-      if (validation.isValid) {
-        if (user?.uid) {
-          // Save expense to Firestore for authenticated users
-          await addExpense({
-            userId: user.uid,
-            title: `${parsedExpense.category} Expense`,
-            amount: parsedExpense.amount,
-            category: parsedExpense.category,
-            description: parsedExpense.description,
-            date: new Date()
-          });
-          
-          const successResponse = `✅ समझ गया! मैंने ₹${parsedExpense.amount} का ${parsedExpense.category} खर्च सेव कर दिया है।`;
-          addMessage('assistant', successResponse, true);
-          speakResponse(successResponse, true);
-        } else {
-          // For demo purposes without authentication
-          const successResponse = `✅ समझ गया! ₹${parsedExpense.amount} का ${parsedExpense.category} खर्च। (डेमो मोड - डेटा सेव नहीं हुआ)`;
-          addMessage('assistant', successResponse, true);
-          speakResponse(successResponse, true);
+      // Start the complete voice interaction
+      const result: VoiceInteractionResult = await voiceAssistantOrchestrator.startVoiceInteraction();
+      
+      if (result.success) {
+        // Add messages to conversation
+        if (result.userText) {
+          addMessage('user', result.userText);
         }
+        
+        if (result.aiResponse) {
+          addMessage('assistant', result.aiResponse, true);
+        }
+        
+        // Show success feedback
+        if (result.expensesParsed > 0) {
+          showSnackbar(`💰 ${result.expensesParsed} expense(s) saved!`);
+        }
+        
+        console.log(`✅ Voice interaction completed in ${result.processingTime}ms`);
       } else {
-        const errorResponse = '❌ खर्च की जानकारी समझने में समस्या हुई। कृपया राशि और कैटेगरी स्पष्ट रूप से बताएं।';
-        addMessage('assistant', errorResponse, true);
-        speakResponse(errorResponse, true);
+        showSnackbar(`❌ ${result.error || 'Voice interaction failed'}`);
       }
+      
     } catch (error) {
-      console.error('Expense entry error:', error);
-      const errorResponse = '⚠️ खर्च सेव करने में समस्या हुई। कृपया पुनः प्रयास करें।';
-      addMessage('assistant', errorResponse, true);
-      speakResponse(errorResponse, true);
+      console.error('❌ Voice interaction error:', error);
+      showSnackbar('❌ Voice interaction failed');
     }
   };
 
-  const handleGeneralQuery = async (voiceText: string) => {
+  // Stop voice interaction
+  const stopVoiceInteraction = async () => {
     try {
-      // Use Dialogflow service for general queries
-      const response = await dialogflowService.mockDetectIntent(voiceText);
-      const responseText = response.queryResult.fulfillmentText;
-      
-      addMessage('assistant', responseText, true);
-      speakResponse(responseText, true);
-      
+      await voiceAssistantOrchestrator.stopVoiceInteraction();
+      showSnackbar('⏹️ Stopped');
     } catch (error) {
-      const fallbackResponse = '🤔 मैं आपकी सहायता करने की कोशिश कर रहा हूँ। कृपया अपना सवाल दोबारा पूछें।';
-      addMessage('assistant', fallbackResponse, true);
-      speakResponse(fallbackResponse, true);
+      console.error('❌ Failed to stop voice interaction:', error);
+      showSnackbar('❌ Failed to stop');
     }
   };
 
-  const speakResponse = (text: string, isHindi: boolean = false) => {
-    setState(prev => ({ ...prev, isSpeaking: true }));
-    
-    Speech.speak(text, {
-      language: isHindi ? 'hi-IN' : 'en-US',
-      pitch: 1.0,
-      rate: 0.8,
-      onDone: () => setState(prev => ({ ...prev, isSpeaking: false })),
-      onStopped: () => setState(prev => ({ ...prev, isSpeaking: false })),
-      onError: (error) => {
-        console.error('TTS Error:', error);
-        setState(prev => ({ ...prev, isSpeaking: false }));
-        showSnackbar('आवाज में समस्या हुई');
-      },
-    });
-  };
+  // Process quick action commands
+  const processQuickAction = async (command: string) => {
+    try {
+      if (assistantState.isActive) {
+        showSnackbar('🤖 AI busy, please wait...');
+        return;
+      }
 
-  const stopSpeaking = () => {
-    Speech.stop();
-    setState(prev => ({ ...prev, isSpeaking: false }));
+      // Add user message
+      addMessage('user', command);
+      
+      // Process with Gemini AI (text-only)
+      const response = await voiceAssistantOrchestrator.processTextMessage(command);
+      
+      // Add AI response
+      addMessage('assistant', response.text, true);
+      
+      // Show success feedback for expenses
+      if (response.expenseParsed && response.expenseParsed.length > 0) {
+        showSnackbar(`💰 ${response.expenseParsed.length} expense(s) parsed!`);
+      }
+      
+    } catch (error) {
+      console.error('❌ Quick action error:', error);
+      const errorResponse = 'क्षमा करें, कुछ समस्या हुई। कृपया पुनः प्रयास करें।';
+      addMessage('assistant', errorResponse, true);
+      showSnackbar('❌ Processing failed');
+    }
   };
 
   const clearConversation = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setConversation([]);
+    voiceAssistantOrchestrator.clearConversationHistory();
+    
     setTimeout(() => {
-      addMessage('assistant', 'नमस्ते! मैं आपका AI असिस्टेंट हूँ। कैसे मदद कर सकता हूँ?', true);
+      addMessage('assistant', 'नमस्ते! मैं अनुगा हूँ। कैसे मदद कर सकता हूँ?', true);
     }, 300);
   };
 
+  // Define quick actions
   const quickActions = [
-    { icon: '💰', title: 'खर्च जोड़ें', command: 'आज 100 रुपए खाना खर्च किया', color: [AnugaColors.saffron, AnugaColors.deepSaffron] },
-    { icon: '📊', title: 'रिपोर्ट देखें', command: 'मेरे इस महीने के खर्च बताओ', color: [AnugaColors.indigo, AnugaColors.lightIndigo] },
-    { icon: '💡', title: 'सलाह लें', command: 'व्यापार की सलाह दो', color: [AnugaColors.terracotta, AnugaColors.deepTerracotta] },
-    { icon: '❓', title: 'हेल्प', command: 'मैं क्या कर सकता हूँ?', color: [AnugaColors.brass, AnugaColors.copper] },
+    { 
+      icon: '💰', 
+      title: 'खर्च जोड़ें', 
+      command: 'आज ₹100 खाना खर्च किया', 
+      color: [AnugaColors.saffron, AnugaColors.deepSaffron] 
+    },
+    { 
+      icon: '📊', 
+      title: 'रिपोर्ट देखें', 
+      command: 'मेरे इस महीने के खर्च बताओ', 
+      color: [AnugaColors.indigo, AnugaColors.lightIndigo] 
+    },
+    { 
+      icon: '💡', 
+      title: 'सलाह लें', 
+      command: 'व्यापार की सलाह दो', 
+      color: [AnugaColors.terracotta, AnugaColors.deepTerracotta] 
+    },
+    { 
+      icon: '❓', 
+      title: 'हेल्प', 
+      command: 'आप क्या कर सकते हैं?', 
+      color: [AnugaColors.brass, AnugaColors.copper] 
+    },
   ];
 
   const getStatusConfig = () => {
     const authStatus = user ? '🔐' : '🔓';
-    if (state.isListening) {
+    const serviceStatus = voiceAssistantOrchestrator.getServiceStatus();
+    const serviceIcons = `${serviceStatus.gemini ? '🤖' : '❌'}${serviceStatus.stt ? '🎤' : '❌'}${serviceStatus.tts ? '🔊' : '❌'}`;
+    
+    if (!isInitialized) {
       return { 
-        text: `🎧 सुन रहा हूँ... ${authStatus}`, 
+        text: `⚙️ Initializing AI... ${authStatus}`, 
+        color: [AnugaColors.cream, AnugaColors.sandalwood], 
+        textColor: AnugaColors.primaryText 
+      };
+    }
+    
+    if (assistantState.isListening) {
+      return { 
+        text: `🎧 सुन रहा हूँ... ${authStatus} ${serviceIcons}`, 
         color: [AnugaColors.success, '#45A049'], 
         textColor: AnugaColors.whiteText 
       };
-    } else if (state.isSpeaking) {
+    } else if (assistantState.isSpeaking) {
       return { 
-        text: `🔊 बोल रहा हूँ... ${authStatus}`, 
+        text: `🔊 बोल रहा हूँ... ${authStatus} ${serviceIcons}`, 
         color: [AnugaColors.indigo, AnugaColors.lightIndigo], 
         textColor: AnugaColors.whiteText 
       };
-    } else if (state.isProcessing) {
+    } else if (assistantState.isProcessing) {
       return { 
-        text: `🧠 सोच रहा हूँ... ${authStatus}`, 
+        text: `🧠 सोच रहा हूँ... ${authStatus} ${serviceIcons}`, 
         color: [AnugaColors.saffron, AnugaColors.deepSaffron], 
+        textColor: AnugaColors.whiteText 
+      };
+    } else if (assistantState.lastError) {
+      return { 
+        text: `❌ ${assistantState.lastError} ${authStatus}`, 
+        color: [AnugaColors.error, '#ff3838'], 
         textColor: AnugaColors.whiteText 
       };
     } else {
       return { 
-        text: `💤 सुनने को तैयार ${authStatus}`, 
+        text: `💤 Google AI ready ${authStatus} ${serviceIcons}`, 
         color: [AnugaColors.cream, AnugaColors.sandalwood], 
         textColor: AnugaColors.primaryText 
       };
+    }
+  };
+
+  // Mock speech function for TTS feedback
+  const speakResponse = async (text: string, isHindi: boolean = false) => {
+    try {
+      // This would use the TTS service from orchestrator
+      // For now, just show visual feedback
+      showSnackbar('🔊 Speaking...');
+    } catch (error) {
+      console.error('TTS Error:', error);
+      showSnackbar('❌ Speech failed');
     }
   };
 
@@ -335,9 +396,10 @@ const VoiceAssistantScreen: React.FC = () => {
         >
           {/* Header Section */}
           <View style={styles.header}>
-            <Text style={styles.title}>🏺 Anuga</Text>
-            <Text style={[styles.subtitle, DevanagariStyles]}>आपका स्मार्ट सहायक</Text>
+            <Text style={styles.title}>🏺 Anuga AI</Text>
+            <Text style={[styles.subtitle, DevanagariStyles]}>Google Cloud AI Powered</Text>
           </View>
+          
           {/* Voice Status Display */}
           <Animated.View style={styles.statusSection}>
             <LinearGradient
@@ -350,19 +412,13 @@ const VoiceAssistantScreen: React.FC = () => {
                 <Text style={[styles.statusText, { color: getStatusConfig().textColor }]}>
                   {getStatusConfig().text}
                 </Text>
-                {state.isProcessing && <ActivityIndicator size="small" color="#ffffff" style={styles.statusLoader} />}
+                {(assistantState.isProcessing || !isInitialized) && 
+                  <ActivityIndicator size="small" color={getStatusConfig().textColor} style={styles.statusLoader} />
+                }
               </BlurView>
             </LinearGradient>
           </Animated.View>
-          {/* Current Text Display */}
-          {state.currentText && (
-            <Animated.View style={styles.currentTextContainer}>
-              <Text style={styles.currentTextLabel}>आपने कहा:</Text>
-              <Text style={styles.currentText}>
-                "{state.currentText}"
-              </Text>
-            </Animated.View>
-          )}
+          
           {/* Main Voice Button */}
           <View style={styles.voiceButtonSection}>
             {/* Animated Ripple Rings */}
@@ -374,34 +430,37 @@ const VoiceAssistantScreen: React.FC = () => {
               opacity: waveAnimation.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.4, 0] }),
               transform: [{ scale: waveAnimation.interpolate({ inputRange: [0, 1], outputRange: [1, 2] }) }]
             }]} />
+            
             {/* Main Voice Button */}
             <TouchableOpacity
               style={styles.voiceButtonContainer}
-              onPress={state.isListening ? stopListening : startListening}
-              disabled={state.isProcessing}
+              onPress={assistantState.isListening ? stopVoiceInteraction : startVoiceInteraction}
+              disabled={!isInitialized || assistantState.isProcessing}
               activeOpacity={0.8}
             >
               <Animated.View style={[styles.voiceButton, { transform: [{ scale: pulseAnimation }] }]}
               >
                 <LinearGradient
-                  colors={state.isListening ? [AnugaColors.error, '#ff3838'] : [AnugaColors.saffron, AnugaColors.deepSaffron]}
+                  colors={assistantState.isListening ? [AnugaColors.error, '#ff3838'] : [AnugaColors.saffron, AnugaColors.deepSaffron]}
                   style={styles.voiceButtonGradient}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 1 }}
                 >
                   <Text style={styles.voiceButtonIcon}>
-                    {state.isListening ? '⏹️' : '🎤'}
+                    {!isInitialized ? '⚙️' : assistantState.isListening ? '⏹️' : '🎤'}
                   </Text>
                 </LinearGradient>
               </Animated.View>
             </TouchableOpacity>
+            
             {/* Stop Speaking Button */}
-            {state.isSpeaking && (
-              <TouchableOpacity style={styles.stopButton} onPress={stopSpeaking}>
+            {assistantState.isSpeaking && (
+              <TouchableOpacity style={styles.stopButton} onPress={stopVoiceInteraction}>
                 <Text style={styles.stopButtonText}>⏹️ रुकें</Text>
               </TouchableOpacity>
             )}
           </View>
+          
           {/* Quick Actions */}
           <View style={styles.quickActionsContainer}>
             <Text style={[styles.quickActionsTitle, DevanagariStyles]}>त्वरित कार्य</Text>
@@ -411,8 +470,8 @@ const VoiceAssistantScreen: React.FC = () => {
                   <TouchableOpacity
                     key={index}
                     style={styles.quickActionButton}
-                    onPress={() => processVoiceCommand(action.command)}
-                    disabled={state.isListening || state.isProcessing || state.isSpeaking}
+                    onPress={() => processQuickAction(action.command)}
+                    disabled={!isInitialized || assistantState.isActive}
                     activeOpacity={0.8}
                   >
                     <LinearGradient
@@ -432,8 +491,8 @@ const VoiceAssistantScreen: React.FC = () => {
                   <TouchableOpacity
                     key={index + 2}
                     style={styles.quickActionButton}
-                    onPress={() => processVoiceCommand(action.command)}
-                    disabled={state.isListening || state.isProcessing || state.isSpeaking}
+                    onPress={() => processQuickAction(action.command)}
+                    disabled={!isInitialized || assistantState.isActive}
                     activeOpacity={0.8}
                   >
                     <LinearGradient
@@ -450,11 +509,13 @@ const VoiceAssistantScreen: React.FC = () => {
               </View>
             </View>
           </View>
+          
           {/* Extra spacing for better scrolling */}
           <View style={styles.bottomSpacing} />
         </Animated.View>
       </ScrollView>
-      {/* Floating Conversation Button (outside ScrollView) */}
+      
+      {/* Floating Conversation Button */}
       <TouchableOpacity
         style={styles.conversationButton}
         onPress={() => setConversationModalVisible(true)}
@@ -472,7 +533,8 @@ const VoiceAssistantScreen: React.FC = () => {
           )}
         </LinearGradient>
       </TouchableOpacity>
-      {/* Modal overlays everything */}
+      
+      {/* Conversation Modal */}
       <Modal
         visible={conversationModalVisible}
         animationType="slide"
@@ -481,8 +543,8 @@ const VoiceAssistantScreen: React.FC = () => {
       >
         <ConversationView
           conversation={conversation}
-          isProcessing={state.isProcessing}
-          isSpeaking={state.isSpeaking}
+          isProcessing={assistantState.isProcessing}
+          isSpeaking={assistantState.isSpeaking}
           onSpeakMessage={speakResponse}
           onClear={() => {
             clearConversation();
@@ -490,6 +552,7 @@ const VoiceAssistantScreen: React.FC = () => {
           onClose={() => setConversationModalVisible(false)}
         />
       </Modal>
+      
       <Snackbar
         visible={snackbarVisible}
         onDismiss={() => setSnackbarVisible(false)}
@@ -520,9 +583,9 @@ const styles = StyleSheet.create({
   contentContainer: {
     flexGrow: 1,
     paddingHorizontal: AnugaSpacing.lg,
-    paddingTop: 60, // Adjusted for full screen - status bar is now hidden
+    paddingTop: 60,
     paddingBottom: AnugaSpacing.xl,
-    minHeight: height, // Full height since no status bar
+    minHeight: height,
     alignItems: 'center',
   },
   header: {
@@ -574,28 +637,6 @@ const styles = StyleSheet.create({
   },
   statusLoader: {
     marginLeft: AnugaSpacing.sm,
-  },
-  currentTextContainer: {
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    paddingHorizontal: AnugaSpacing.lg,
-    paddingVertical: AnugaSpacing.base,
-    borderRadius: AnugaBorderRadius.xl,
-    marginTop: AnugaSpacing.lg,
-    marginHorizontal: AnugaSpacing.sm,
-    borderWidth: 1,
-    borderColor: AnugaColors.saffron,
-    ...AnugaShadows.base,
-  },
-  currentTextLabel: {
-    marginBottom: AnugaSpacing.sm,
-    fontWeight: '500',
-    ...DevanagariStyles,
-  },
-  currentText: {
-    fontSize: 16,
-    color: AnugaColors.primaryText,
-    fontStyle: 'italic',
-    fontWeight: '500',
   },
   voiceButtonSection: {
     alignItems: 'center',
@@ -681,7 +722,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: AnugaSpacing.sm,
   },
   quickActionButton: {
-    width: '48%', // Simple percentage width
+    width: '48%',
     borderRadius: AnugaBorderRadius.lg,
     overflow: 'hidden',
     ...AnugaShadows.base,

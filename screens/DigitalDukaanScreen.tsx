@@ -14,7 +14,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFirebase } from '../contexts/FirebaseContext';
 import { addProduct } from '../services/firebase';
-import dialogflowService from '../services/dialogflow';
+// import dialogflowService from '../services/dialogflow'; // Removed - using Gemini AI now
 import { AnugaCard, AnugaButton, StatusIndicator, ScreenHeader } from '../components/AnugaUI';
 import { AnugaColors, AnugaSpacing, AnugaBorderRadius, AnugaShadows, DevanagariStyles } from '../config/theme';
 
@@ -82,22 +82,21 @@ const DigitalDukaanScreen: React.FC = () => {
 
     setGeneratingDescription(true);
     try {
-      // Use Dialogflow to generate catchy product description
-      const prompt = `describe product ${product.name} in Hindi and English catchy way for online selling`;
-      const response = await dialogflowService.mockDetectIntent(prompt);
+      // Mock AI description generation (replace with Gemini AI later)
+      const productName = product.name;
       
       // Mock enhanced descriptions for demo
-      const mockDescriptions = {
+      const descriptions = {
         'mobile': 'स्मार्टफोन जो आपकी जिंदगी को बदल देगा! Latest features के साथ। 📱✨ | Revolutionary smartphone with cutting-edge technology that transforms your daily life!',
         'shirt': 'स्टाइलिश शर्ट जो आपको confident बनाए! Premium quality fabric। 👔💫 | Trendy shirt that boosts your confidence with premium comfort and style!',
         'book': 'ज्ञान से भरपूर किताब जो आपका भविष्य संवार देगी! 📚🌟 | Knowledge-packed book that will shape your bright future!',
-        'default': `${product.name} - बेहतरीन क्वालिटी के साथ! आपकी पहली पसंद बने। ⭐️ | Premium quality ${product.name} that becomes your first choice!`
+        'default': `${productName} - बेहतरीन क्वालिटी के साथ! आपकी पहली पसंद बने। ⭐️ | Premium quality ${productName} that becomes your first choice!`
       };
 
-      const lowerName = product.name.toLowerCase();
-      let generatedDescription = mockDescriptions.default;
+      const lowerName = productName.toLowerCase();
+      let generatedDescription = descriptions.default;
       
-      for (const [keyword, description] of Object.entries(mockDescriptions)) {
+      for (const [keyword, description] of Object.entries(descriptions)) {
         if (keyword !== 'default' && lowerName.includes(keyword)) {
           generatedDescription = description;
           break;

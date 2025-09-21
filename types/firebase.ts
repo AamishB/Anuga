@@ -1,11 +1,23 @@
 // TypeScript interfaces for our data models
 
+export interface User {
+  uid: string;
+  name: string;
+  email: string;
+  phone?: string;
+  photoURL?: string;
+  businessType?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface UserProfile {
   uid: string;
   name: string;
   email: string;
   phone?: string;
   photoURL?: string;
+  businessType?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,6 +30,8 @@ export interface Expense {
   category: string;
   description?: string;
   date: Date;
+  source?: 'manual' | 'voice_assistant' | 'import';
+  confidence?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -36,6 +50,31 @@ export interface Product {
   updatedAt: Date;
 }
 
+// Voice Assistant specific interfaces
+export interface VoiceInteraction {
+  id?: string;
+  userId: string;
+  userText: string;
+  aiResponse: string;
+  expensesParsed: number;
+  confidence: number;
+  processingTime: number;
+  date: Date;
+  success: boolean;
+  error?: string;
+}
+
+export interface ConversationSession {
+  id?: string;
+  userId: string;
+  startTime: Date;
+  endTime?: Date;
+  messageCount: number;
+  expensesAdded: number;
+  sessionDuration?: number;
+  status: 'active' | 'completed' | 'interrupted';
+}
+
 // Artisan-specific interfaces
 export interface ArtisanProfile {
   id?: string;
@@ -46,6 +85,12 @@ export interface ArtisanProfile {
   workshopLocation: 'home' | 'rented' | 'shared' | 'market';
   monthlyRent?: number;
   certifications?: string[];
+  voiceAssistantPreferences?: {
+    language: string;
+    responseStyle: 'formal' | 'casual' | 'friendly';
+    autoListen: boolean;
+    enableExpenseTracking: boolean;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -76,26 +121,29 @@ export interface WeeklyGoals {
   updatedAt: Date;
 }
 
-// Expense categories enum
+// Enhanced expense categories for artisans
 export enum ExpenseCategory {
-  FOOD = 'food',
-  TRANSPORT = 'transport',
-  ENTERTAINMENT = 'entertainment',
-  HEALTHCARE = 'healthcare',
-  SHOPPING = 'shopping',
-  UTILITIES = 'utilities',
-  EDUCATION = 'education',
-  OTHER = 'other',
+  RAW_MATERIALS = 'कच्चा माल',
+  LABOR = 'मजदूरी', 
+  RENT = 'किराया',
+  UTILITIES = 'बिजली/पानी',
+  TRANSPORT = 'ट्रांसपोर्ट',
+  MARKETING = 'मार्केटिंग',
+  EQUIPMENT = 'उपकरण',
+  FOOD = 'खाना',
+  HEALTHCARE = 'स्वास्थ्य',
+  EDUCATION = 'शिक्षा',
+  OTHER = 'अन्य',
 }
 
 // Product categories enum
 export enum ProductCategory {
-  ELECTRONICS = 'electronics',
-  CLOTHING = 'clothing',
-  BOOKS = 'books',
-  HOME = 'home',
-  SPORTS = 'sports',
-  BEAUTY = 'beauty',
-  FOOD = 'food',
-  OTHER = 'other',
+  POTTERY = 'मिट्टी के बर्तन',
+  TEXTILES = 'कपड़े',
+  JEWELRY = 'आभूषण', 
+  WOODWORK = 'लकड़ी का काम',
+  METALWORK = 'धातु का काम',
+  HANDICRAFTS = 'हस्तशिल्प',
+  ARTWORK = 'कलाकृति',
+  OTHER = 'अन्य',
 }
